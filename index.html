@@ -1,0 +1,2051 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>IBDP 3-Week Sprint — Luyện Đề & Theo Dõi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+
+    .canvas-pad {
+      touch-action: none;
+      cursor: crosshair;
+      background: #ffffff;
+    }
+
+    .svg-box svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.25rem 0;
+    }
+
+    .heatmap-cell {
+      transition: transform 0.12s ease;
+    }
+
+    .heatmap-cell:hover {
+      transform: scale(1.06);
+      z-index: 10;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen">
+
+  <!-- TOP NAVBAR -->
+  <header id="topBar" class="hidden sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div
+          class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow">
+          IB</div>
+        <div>
+          <div class="font-bold text-slate-900 leading-tight text-sm sm:text-base">IBDP 3-Week Sprint</div>
+          <div class="text-xs text-slate-500 flex items-center gap-2">
+            <span id="navUserBadge" class="font-semibold text-indigo-700"></span>
+            <span id="syncBadge" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">💾
+              Local Demo</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openBookletModal('Math')"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">📐
+          Formula</button>
+        <button onclick="openBookletModal('Chemistry')"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">🧪
+          Data</button>
+        <button id="btnToggleParent" onclick="requestParentMode()"
+          class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">👨‍👧
+          Góc Phụ huynh</button>
+        <button onclick="switchUser()"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600">Đổi
+          tên</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SCREEN 1: LOGIN -->
+  <section id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-6 sm:p-8">
+      <div class="flex items-center gap-3 mb-5">
+        <div
+          class="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-bold flex items-center justify-center text-lg shadow">
+          IB</div>
+        <div>
+          <h1 class="text-xl font-bold text-slate-900">IBDP 3-Week Sprint</h1>
+          <p class="text-xs text-slate-500">Biology HL • Chemistry SL • Math AA SL</p>
+        </div>
+      </div>
+      <p class="text-sm text-slate-600 mb-4">Chọn hồ sơ hoặc nhập tên của bạn để hệ thống tải đúng tiến độ 21 ngày, Sổ
+        lỗi sai và lịch sử học tập:</p>
+      <div id="quickUsers" class="flex flex-wrap gap-2 mb-4"></div>
+      <form onsubmit="handleLoginSubmit(event)" class="space-y-3">
+        <input id="loginNameInput" type="text" placeholder="Nhập tên học sinh (VD: Đan Lê)"
+          class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+          required />
+        <button type="submit"
+          class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow">Vào
+          học ngay →</button>
+      </form>
+      <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <span id="loginSyncHint">Đang kiểm tra kết nối...</span>
+        <button onclick="requestParentMode()" class="font-semibold text-amber-700 hover:underline">Góc Phụ huynh
+          (PIN)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: STUDENT DASHBOARD -->
+  <main id="studentScreen" class="hidden max-w-6xl mx-auto px-4 py-5 space-y-5">
+    <!-- Auto-save resume banner -->
+    <div id="resumeBanner"
+      class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="text-sm text-amber-900">
+        <span class="font-bold">⚡ Phát hiện bài làm đang dở:</span> <span id="resumeText"></span>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="resumeSavedDraft()"
+          class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Tiếp tục làm
+          bài</button>
+        <button onclick="discardSavedDraft()"
+          class="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 text-xs">Bỏ nháp</button>
+      </div>
+    </div>
+
+    <!-- Top stats & controls -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900" id="dayHeading">Tuần 1 — Ngày 1 (Thứ Hai)</h2>
+          <p class="text-xs text-slate-500" id="daySubHeading">Mục tiêu: Chẩn đoán toàn bộ 112 subunit, tìm 3 subunit
+            yếu nhất mỗi môn.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label
+            class="text-xs text-slate-500 flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
+            <span>Ngày bắt đầu (T2 W1):</span>
+            <input id="startDateInput" type="date" onchange="updateStartDate(this.value)"
+              class="bg-transparent font-medium text-slate-800 focus:outline-none" />
+          </label>
+          <button onclick="shiftHoliday()"
+            class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">📅
+            Lùi lịch +1 ngày lễ</button>
+        </div>
+      </div>
+
+      <!-- Week tabs -->
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <button onclick="selectWeek(1)" id="tabW1" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold">Tuần 1: Chẩn
+          đoán</button>
+        <button onclick="selectWeek(2)" id="tabW2" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold">Tuần 2: Phủ
+          đều + Yếu</button>
+        <button onclick="selectWeek(3)" id="tabW3" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold">Tuần 3: Tổng
+          hợp bấm giờ</button>
+        <button onclick="openErrorNotebook()"
+          class="ml-auto px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100">📓
+          Sổ lỗi sai (<span id="errCountBadge">0</span>)</button>
+      </div>
+
+      <!-- 7 days bar -->
+      <div id="daySelectorBar" class="grid grid-cols-7 gap-1.5"></div>
+    </div>
+
+    <!-- Weak subunits banner (Week 2 & 3) -->
+    <div id="weakBanner" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 text-xs text-indigo-900">
+      <div class="font-bold mb-1">🎯 Top 3 Subunit yếu đang ưu tiên (mục tiêu ≥ 70%):</div>
+      <div id="weakBannerContent" class="flex flex-wrap gap-4"></div>
+    </div>
+
+    <!-- 4 Blocks Grid -->
+    <div id="blocksGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+  </main>
+
+  <!-- SCREEN 3: EXAM / REVIEW MODE -->
+  <section id="examScreen" class="hidden max-w-5xl mx-auto px-4 py-5 space-y-4">
+    <!-- Sticky Exam Header -->
+    <div
+      class="sticky top-14 z-20 bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="examModePill"
+            class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">ĐANG LÀM BÀI</span>
+          <span id="examCalcBadge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-bold"></span>
+          <h3 id="examTitle" class="font-bold text-slate-900 text-sm sm:text-base"></h3>
+        </div>
+        <p id="examSubInfo" class="text-xs text-slate-500 mt-0.5"></p>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <div id="timerBox"
+          class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-mono font-bold text-sm tracking-wider">50:00</div>
+        <button id="btnSubmitExam" onclick="confirmSubmitExam()"
+          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">Nộp bài &
+          Chấm</button>
+        <button id="btnFinishReview" onclick="finishReviewAndSave()"
+          class="hidden px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow">Hoàn
+          tất chấm & Lưu kết quả</button>
+        <button onclick="exitExamScreen()"
+          class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Thoát</button>
+      </div>
+    </div>
+
+    <!-- Question Nav Bar -->
+    <div id="qNavBar" class="bg-white rounded-xl border border-slate-200 p-2.5 flex flex-wrap items-center gap-1.5">
+    </div>
+
+    <!-- Questions Container -->
+    <div id="examQuestionsContainer" class="space-y-4"></div>
+  </section>
+
+  <!-- SCREEN 4: MOCK EXAM MODE -->
+  <section id="mockScreen" class="hidden max-w-3xl mx-auto px-4 py-6">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800">ĐỀ THI THỬ THỨ
+            BẢY</span>
+          <h2 id="mockTitle" class="text-xl font-bold text-slate-900 mt-1"></h2>
+          <p id="mockDesc" class="text-xs text-slate-500"></p>
+        </div>
+        <button onclick="backToStudent()"
+          class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700">← Quay lại</button>
+      </div>
+
+      <div class="bg-slate-900 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="text-xs text-slate-400">Đồng hồ phòng thi (theo thời gian thực)</div>
+          <div id="mockTimerDisplay" class="text-4xl font-mono font-bold tracking-wider mt-1">01:30:00</div>
+        </div>
+        <div class="flex gap-2">
+          <button id="btnStartMockTimer" onclick="startMockTimer()"
+            class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold">▶ Bắt đầu bấm
+            giờ</button>
+          <button onclick="stopMockTimer()"
+            class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-sm font-semibold">⏹
+            Dừng</button>
+        </div>
+      </div>
+
+      <form onsubmit="saveMockExamResult(event)" class="space-y-4 pt-2 border-t border-slate-100">
+        <h3 class="font-bold text-slate-800 text-sm">Ghi kết quả sau khi chấm theo Markscheme (45')</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Điểm đạt được</label>
+            <input id="mockRawScore" type="number" step="0.5" min="0" required
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="VD: 58" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Tổng điểm đề</label>
+            <input id="mockMaxScore" type="number" step="1" min="1" required
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="VD: 80" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Ước tính IB Grade (1–7)</label>
+            <select id="mockIbGrade" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+              <option value="7">7 (Xuất sắc)</option>
+              <option value="6" selected>6 (Giỏi)</option>
+              <option value="5">5 (Khá)</option>
+              <option value="4">4 (Đạt)</option>
+              <option value="3">3</option>
+              <option value="2">2</option>
+              <option value="1">1</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Lỗi sai chính & Subunit cần rút kinh
+            nghiệm</label>
+          <textarea id="mockNotes" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+            placeholder="Ghi lại lỗi vặt (đơn vị, s.f., đọc sót đề) và các câu mất điểm..."></textarea>
+        </div>
+        <button type="submit"
+          class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow">Lưu kết
+          quả thi thử</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- SCREEN 5: BLOCK 4 SMART FLASHCARD & ERROR RETRY -->
+  <section id="block4Screen" class="hidden max-w-4xl mx-auto px-4 py-6 space-y-4">
+    <div
+      class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">KHỐI 4 — 40 PHÚT THÔNG
+          MINH</span>
+        <h2 id="b4Title" class="text-lg font-bold text-slate-900 mt-1">Flashcard & Làm lại câu sai</h2>
+      </div>
+      <button onclick="backToStudent()"
+        class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">← Quay lại lịch</button>
+    </div>
+    <div id="b4IaTokBox"
+      class="hidden bg-purple-50 border border-purple-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+      <div class="text-sm text-purple-900"><strong>Thứ Tư — Ưu tiên IA / TOK:</strong> Nếu con đã hoàn thành việc IA/TOK
+        tuần này, hãy tích xác nhận để chuyển sang ôn Flashcard & câu sai.</div>
+      <label class="flex items-center gap-2 text-xs font-bold text-purple-900 whitespace-nowrap cursor-pointer">
+        <input id="iaTokCheckbox" type="checkbox" onchange="toggleIaTokDone(this.checked)" class="w-4 h-4 rounded" />
+        Đã xong IA/TOK
+      </label>
+    </div>
+    <div id="b4Content" class="space-y-4"></div>
+  </section>
+
+  <!-- SCREEN 6: PARENT DASHBOARD -->
+  <section id="parentScreen" class="hidden max-w-6xl mx-auto px-4 py-5 space-y-5">
+    <div class="bg-slate-900 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="text-xs text-amber-300 font-semibold uppercase tracking-wider">Góc Phụ huynh • Theo dõi từ xa</div>
+        <h2 class="text-xl font-bold mt-0.5">Bảng điều khiển tiến độ IBDP — <span id="parentStudentName">Đan Lê</span>
+        </h2>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="parentUserSelect" onchange="renderParentDashboard()"
+          class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs border border-slate-700"></select>
+        <button onclick="syncFromServer(true)"
+          class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold">🔄 Làm mới từ
+          Drive</button>
+        <a id="openSheetsLink" href="#" target="_blank"
+          class="hidden px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold">📊 Mở Google
+          Sheets</a>
+        <button onclick="exitParentMode()"
+          class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold">Về trang Học
+          sinh</button>
+      </div>
+    </div>
+
+    <!-- KPI Row -->
+    <div id="parentKpis" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+
+    <!-- Top 3 Weak Subunits & Week 1 vs Week 2 -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="font-bold text-slate-900">🎯 Top 3 Subunit yếu nhất mỗi môn (Tự động tính & Chốt cho Tuần 2)</h3>
+          <p class="text-xs text-slate-500">Đã tự động tách điểm câu ghép (VD: A1.1 + B1.1 tính cho cả A1.1 và B1.1).
+            Mục tiêu Tuần 2: ≥ 70%.</p>
+        </div>
+        <button onclick="lockTop3WeakSubunits()"
+          class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow">📌 Chốt
+          Top 3 yếu vào hồ sơ Tuần 2</button>
+      </div>
+      <div id="parentWeakGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+    </div>
+
+    <!-- 112-Subunit Knowledge Heatmap -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="font-bold text-slate-900">🗺️ Bản đồ nhiệt 112 Subunit (40 Bio HL • 21 Chem SL • 51 Math AA SL)</h3>
+        <div class="flex items-center gap-2 text-[11px]">
+          <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600">Chưa làm</span>
+          <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800">&lt; 50%</span>
+          <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800">50–69%</span>
+          <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">≥ 70%</span>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="setHeatmapTab('Biology')" id="hmTabBio"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold">Biology HL (40)</button>
+        <button onclick="setHeatmapTab('Chemistry')" id="hmTabChem"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold">Chemistry SL (21)</button>
+        <button onclick="setHeatmapTab('Math')" id="hmTabMath" class="px-3 py-1.5 rounded-lg text-xs font-semibold">Math
+          AA SL (51)</button>
+      </div>
+      <div id="heatmapGrid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-10 gap-1.5"></div>
+    </div>
+
+    <!-- Error Breakdown + Mock Exams + Export Report -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <h3 class="font-bold text-slate-900">⚠️ Phân tích 3 nhóm Lỗi sai (Giảm lỗi vặt ở Tuần 3)</h3>
+        <div id="parentErrorStats" class="space-y-2 text-sm"></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-slate-900">📝 Điểm 3 Đề thi thử Thứ Bảy</h3>
+          <button onclick="exportThreeWeekReport()"
+            class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold">📄
+            Xuất báo cáo tổng kết</button>
+        </div>
+        <div id="parentMocksList" class="space-y-2 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- Access Logs -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+      <h3 class="font-bold text-slate-900">🕒 Nhật ký truy cập & Kỷ luật giờ học</h3>
+      <div class="overflow-x-auto max-h-72 overflow-y-auto">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="bg-slate-50 text-slate-600 sticky top-0">
+            <tr>
+              <th class="p-2 border-b">Thời gian</th>
+              <th class="p-2 border-b">Học sinh</th>
+              <th class="p-2 border-b">Sự kiện</th>
+              <th class="p-2 border-b">Chi tiết</th>
+              <th class="p-2 border-b">Thiết bị</th>
+            </tr>
+          </thead>
+          <tbody id="parentLogsBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- JSON Import Tool -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="font-bold text-slate-900">📥 Nạp bộ đề chuẩn IBDP (JSON Import)</h3>
+          <p class="text-xs text-slate-500">Hiện đang có <strong id="bankTotalCount">0</strong> câu trong ngân hàng đề.
+            Tải file <code>.json</code> hoặc dán trực tiếp bên dưới.</p>
+        </div>
+        <label
+          class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer">
+          📂 Tải file .json từ máy
+          <input type="file" accept=".json" onchange="handleJsonFileUpload(event)" class="hidden" />
+        </label>
+      </div>
+      <textarea id="jsonImportInput" rows="4"
+        class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs"
+        placeholder='Dán mảng JSON câu hỏi vào đây hoặc bấm "Tải file .json từ máy"...'></textarea>
+      <div id="jsonPreviewBox" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700">
+      </div>
+      <div class="flex gap-2">
+        <button onclick="previewJsonImport()"
+          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">Kiểm tra &
+          Xem trước</button>
+        <button onclick="executeJsonImport()"
+          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">Xác nhận
+          nạp lên hệ thống</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL: PIN -->
+  <div id="pinModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <h3 class="font-bold text-slate-900 text-base">🔐 Xác thực Góc Phụ huynh</h3>
+      <p class="text-xs text-slate-500">Nhập mã PIN phụ huynh (mặc định khi chạy Local Demo là <code>1234</code>; khi
+        nối Drive sẽ xác thực trực tiếp trên Google Apps Script).</p>
+      <input id="pinInput" type="password" inputmode="numeric"
+        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-center text-lg tracking-widest"
+        placeholder="••••" />
+      <p id="pinErrorMsg" class="hidden text-xs text-rose-600 font-medium"></p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('pinModal')"
+          class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold">Hủy</button>
+        <button onclick="submitParentPin()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Mở
+          bảng theo dõi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LIGHTBOX ZOOM -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 flex flex-col p-4">
+    <div class="flex items-center justify-between text-white mb-3 max-w-5xl w-full mx-auto">
+      <div class="flex gap-2">
+        <button onclick="setZoom(1)"
+          class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">100%</button>
+        <button onclick="setZoom(1.5)"
+          class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">150%</button>
+        <button onclick="setZoom(2)"
+          class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">200%</button>
+      </div>
+      <button onclick="closeModal('lightboxModal')"
+        class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-bold">✕ Đóng</button>
+    </div>
+    <div class="flex-1 overflow-auto flex items-center justify-center">
+      <div id="lightboxContent" class="bg-white rounded-xl p-4 transition-transform origin-center"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: QUICK REFERENCE BOOKLET -->
+  <div id="bookletModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="bookletTitle" class="font-bold text-slate-900">Tra cứu nhanh IBDP</h3>
+        <button onclick="closeModal('bookletModal')" class="px-3 py-1 rounded-lg bg-slate-100 text-xs font-bold">✕
+          Đóng</button>
+      </div>
+      <div id="bookletBody" class="p-5 overflow-y-auto text-sm space-y-4"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CẤU HÌNH KẾT NỐI GOOGLE DRIVE / APPS SCRIPT (CHỈ CẦN SỬA 2 DÒNG ĐẦU)
+    // =========================================================================
+    const CONFIG = {
+      GAS_API_URL: "https://script.google.com/macros/s/AKfycbz8ELqgN9kDeUMoQK50xnHe7Gl_uUaxEXpsQ66P6dHXIfhs7VvGo4dCu2gm_GG4A9Co/exec",                         // Dán URL Web App từ Apps Script (/exec) vào đây
+      APP_TOKEN: "IBDP-SPRINT-2026-SECRET",    // Phải khớp 100% với APP_TOKEN trong Code.gs
+      LOCAL_DEMO_PIN: "1234"                   // Chỉ dùng khi GAS_API_URL đang để trống
+    };
+
+    // =========================================================================
+    // 2. DANH MỤC 112 SUBUNIT CHUẨN IBDP 2025 & LỘ TRÌNH 21 NGÀY CHI TIẾT
+    // =========================================================================
+    const SUBUNITS = {
+      Biology: [
+        "A1.1", "A1.2", "A2.1", "A2.2", "A2.3", "A3.1", "A3.2", "A4.1", "A4.2",
+        "B1.1", "B1.2", "B2.1", "B2.2", "B2.3", "B3.1", "B3.2", "B3.3", "B4.1", "B4.2",
+        "C1.1", "C1.2", "C1.3", "C2.1", "C2.2", "C3.1", "C3.2", "C4.1", "C4.2",
+        "D1.1", "D1.2", "D1.3", "D2.1", "D2.2", "D2.3", "D3.1", "D3.2", "D3.3", "D4.1", "D4.2", "D4.3"
+      ],
+      Chemistry: [
+        "S1.1", "S1.2", "S1.3", "S1.4", "S1.5", "S2.1", "S2.2", "S2.3", "S2.4", "S3.1", "S3.2",
+        "R1.1", "R1.2", "R1.3", "R2.1", "R2.2", "R2.3", "R3.1", "R3.2", "R3.3", "R3.4"
+      ],
+      Math: [
+        "SL1.1", "SL1.2", "SL1.3", "SL1.4", "SL1.5", "SL1.6", "SL1.7", "SL1.8", "SL1.9",
+        "SL2.1", "SL2.2", "SL2.3", "SL2.4", "SL2.5", "SL2.6", "SL2.7", "SL2.8", "SL2.9", "SL2.10", "SL2.11",
+        "SL3.1", "SL3.2", "SL3.3", "SL3.4", "SL3.5", "SL3.6", "SL3.7", "SL3.8",
+        "SL4.1", "SL4.2", "SL4.3", "SL4.4", "SL4.5", "SL4.6", "SL4.7", "SL4.8", "SL4.9", "SL4.10", "SL4.11", "SL4.12",
+        "SL5.1", "SL5.2", "SL5.3", "SL5.4", "SL5.5", "SL5.6", "SL5.7", "SL5.8", "SL5.9", "SL5.10", "SL5.11"
+      ]
+    };
+
+    const BLOCK_TIMES = { 1: "8:30–9:20 (50')", 2: "9:35–10:25 (50')", 3: "14:30–15:20 (50')", 4: "15:35–16:15 (40')" };
+    const DAY_NAMES = ["", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"];
+
+    const SCHEDULE = {
+      1: {
+        goal: "Chẩn đoán: mọi subunit xuất hiện ít nhất một lần để tìm ra 3 subunit yếu nhất mỗi môn.",
+        days: {
+          1: [
+            { block: 1, subject: "Math", title: "Paper 1 (Không máy tính) — 7 câu", calc: "NO CALCULATOR", mins: 50, subunits: ["SL1.1", "SL2.1", "SL3.1", "SL4.1", "SL5.1", "SL4.2", "SL4.3"] },
+            { block: 2, subject: "Biology", title: "2 câu dữ liệu (Data-based)", mins: 50, subunits: ["A1.1 + B1.1", "A1.2 + C1.1"] },
+            { block: 3, subject: "Chemistry", title: "Câu có cấu trúc — 6 câu", mins: 50, subunits: ["S1.1", "S2.1", "S3.1", "R1.1", "R2.1", "R3.1"] },
+            { block: 4, subject: "Rest", title: "Nghỉ (2 ngày đầu làm quen nhịp)", mins: 0, subunits: [] }
+          ],
+          2: [
+            { block: 1, subject: "Biology", title: "Trắc nghiệm — 15 câu", mins: 50, subunits: ["A1.1", "A1.2", "A2.1", "A2.2", "B1.1", "B1.2", "B2.1", "B2.2", "C1.1", "C1.2", "C1.3", "D1.1", "D1.2", "D1.3", "D2.1"] },
+            { block: 2, subject: "Math", title: "Paper 2 (Dùng GDC) — 7 câu", calc: "GDC ALLOWED", mins: 50, subunits: ["SL1.2", "SL2.2", "SL3.2", "SL4.4", "SL5.2", "SL2.3", "SL4.5"] },
+            { block: 3, subject: "Biology", title: "2 câu viết dài (Extended)", mins: 50, subunits: ["B1.2 + D1.1", "B2.1 + D1.2"] },
+            { block: 4, subject: "Rest", title: "Nghỉ (2 ngày đầu làm quen nhịp)", mins: 0, subunits: [] }
+          ],
+          3: [
+            { block: 1, subject: "Chemistry", title: "Trắc nghiệm — 12 câu", mins: 50, subunits: ["S1.1", "S2.1", "S3.1", "R1.1", "R2.1", "R3.1", "S1.2", "S2.2", "S3.2", "R1.2", "R2.2", "R3.2"] },
+            { block: 2, subject: "Math", title: "Paper 1 (Không máy tính) — 7 câu", calc: "NO CALCULATOR", mins: 50, subunits: ["SL1.3", "SL2.4", "SL3.3", "SL4.6", "SL5.3", "SL5.4", "SL2.5"] },
+            { block: 3, subject: "Biology", title: "2 câu dữ liệu (Data-based)", mins: 50, subunits: ["C1.2 + D1.3", "C1.3 + A2.1"] },
+            { block: 4, subject: "Block4", title: "IA/TOK (hoặc Flashcard + câu sai)", mins: 40, iaTok: true, subunits: [] }
+          ],
+          4: [
+            { block: 1, subject: "Biology", title: "Trắc nghiệm — 15 câu", mins: 50, subunits: ["A2.3", "A3.1", "A3.2", "B2.3", "B3.1", "B3.2", "C2.1", "C2.2", "C3.1", "C3.2", "D2.2", "D2.3", "D3.1", "D3.2", "D3.3"] },
+            { block: 2, subject: "Chemistry", title: "Câu có cấu trúc — 6 câu", mins: 50, subunits: ["S1.2", "S2.2", "S3.2", "R1.2", "R2.2", "R3.2"] },
+            { block: 3, subject: "Math", title: "Paper 2 (Dùng GDC) — 7 câu", calc: "GDC ALLOWED", mins: 50, subunits: ["SL1.4", "SL2.6", "SL3.4", "SL4.7", "SL5.5", "SL4.8", "SL5.6"] },
+            { block: 4, subject: "Block4", title: "Flashcard 20' + làm lại câu sai", mins: 40, subunits: [] }
+          ],
+          5: [
+            { block: 1, subject: "Math", title: "Tổng hợp — 7 câu", calc: "GDC ALLOWED", mins: 50, subunits: ["SL1.5", "SL2.7", "SL3.5", "SL4.9", "SL5.7", "SL2.8", "SL4.10"] },
+            { block: 2, subject: "Biology", title: "2 câu viết dài (Extended)", mins: 50, subunits: ["D2.1 + B2.2", "D2.2 + A2.2"] },
+            { block: 3, subject: "Chemistry", title: "Tổng hợp: 10 MCQ + 1 cấu trúc", mins: 50, subunits: ["S1.3", "S2.3", "R1.3", "R2.3", "R3.3", "S1.4", "S2.4", "R3.4", "S1.5", "S1.1"] },
+            { block: 4, subject: "Block4", title: "Tổng hợp lỗi cả tuần vào Sổ lỗi sai", mins: 40, subunits: [] }
+          ],
+          6: [
+            { block: 1, subject: "Mock", title: "Thi thử Math AA SL Paper 1 (1h30)", calc: "NO CALCULATOR", mins: 90, examName: "Math AA SL Paper 1 (Tuần 1)", subunits: [] },
+            { block: 2, subject: "Review", title: "Chấm theo Markscheme + ghi lỗi (45')", mins: 45, subunits: [] },
+            { block: 3, subject: "Biology", title: "Trắc nghiệm — 15 câu", mins: 50, subunits: ["A4.1", "A4.2", "A1.1", "B3.3", "B4.1", "B4.2", "B1.1", "C4.1", "C4.2", "C1.1", "D4.1", "D4.2", "D4.3", "D1.1", "D1.2"] },
+            { block: 4, subject: "Rest", title: "Nghỉ", mins: 0, subunits: [] }
+          ],
+          7: [
+            { block: 1, subject: "Block4", title: "Ôn Sổ lỗi sai 1h & Chốt 3 subunit yếu/môn", mins: 60, subunits: [] },
+            { block: 2, subject: "Rest", title: "Nghỉ", mins: 0, subunits: [] },
+            { block: 3, subject: "Rest", title: "Nghỉ", mins: 0, subunits: [] },
+            { block: 4, subject: "Rest", title: "Nghỉ", mins: 0, subunits: [] }
+          ]
+        }
+      },
+      2: {
+        goal: "Phủ đều tiếp (~70%) + công phá 3 subunit yếu mỗi môn (mục tiêu ≥ 70%).",
+        days: {
+          1: [
+            { block: 1, subject: "Math", title: "Paper 1 (Không máy tính) — 5 câu + 2 yếu", calc: "NO CALCULATOR", mins: 50, weakAdd: 2, subunits: ["SL1.6", "SL2.9", "SL3.6", "SL4.11", "SL5.8"] },
+            { block: 2, subject: "Biology", title: "2 câu dữ liệu (Data-based)", mins: 50, subunits: ["C2.1 + B2.3", "C2.2 + D2.3"] },
+            { block: 3, subject: "Chemistry", title: "Cấu trúc — 4 câu + 2 yếu", mins: 50, weakAdd: 2, subunits: ["S2.3", "R1.3", "R2.3", "R3.3"] },
+            { block: 4, subject: "Block4", title: "Flashcard 20' + làm lại câu sai", mins: 40, subunits: [] }
+          ],
+          2: [
+            { block: 1, subject: "Biology", title: "Trắc nghiệm — 11 câu + 4 yếu", mins: 50, weakAdd: 4, subunits: ["A1.2", "A2.1", "A2.2", "B1.2", "B2.1", "B2.2", "C1.2", "C1.3", "D1.3", "D2.1", "D2.2"] },
+            { block: 2, subject: "Math", title: "Paper 2 (Dùng GDC) — 5 câu + 2 yếu", calc: "GDC ALLOWED", mins: 50, weakAdd: 2, subunits: ["SL1.7", "SL2.10", "SL3.7", "SL4.12", "SL5.9"] },
+            { block: 3, subject: "Biology", title: "2 câu viết dài (Extended)", mins: 50, subunits: ["D3.1 + A2.3", "D3.2 + B3.1"] },
+            { block: 4, subject: "Block4", title: "Flashcard 20' + làm lại câu sai", mins: 40, subunits: [] }
+          ],
+          3: [
+            { block: 1, subject: "Chemistry", title: "Trắc nghiệm — 8 câu + 4 yếu", mins: 50, weakAdd: 4, subunits: ["S2.1", "S3.1", "R1.1", "R2.1", "R3.1", "S1.2", "S2.2", "S3.2"] },
+            { block: 2, subject: "Math", title: "Paper 1 (Không máy tính) — 5 câu + 2 yếu", calc: "NO CALCULATOR", mins: 50, weakAdd: 2, subunits: ["SL1.8", "SL2.11", "SL3.8", "SL4.5", "SL5.10"] },
+            { block: 3, subject: "Biology", title: "2 câu dữ liệu (Data-based)", mins: 50, subunits: ["A3.1 + C3.1", "A3.2 + B3.2"] },
+            { block: 4, subject: "Block4", title: "IA/TOK (hoặc Flashcard + câu sai)", mins: 40, iaTok: true, subunits: [] }
+          ],
+          4: [
+            { block: 1, subject: "Biology", title: "Trắc nghiệm — 11 câu + 4 yếu", mins: 50, weakAdd: 4, subunits: ["A2.3", "A3.1", "B2.3", "B3.1", "B3.2", "C2.1", "C2.2", "C3.1", "D2.3", "D3.1", "D3.2"] },
+            { block: 2, subject: "Chemistry", title: "Cấu trúc — 4 câu + 2 yếu", mins: 50, weakAdd: 2, subunits: ["S1.4", "S2.4", "R3.4", "S1.5"] },
+            { block: 3, subject: "Math", title: "Paper 2 (Dùng GDC) — 5 câu + 2 yếu", calc: "GDC ALLOWED", mins: 50, weakAdd: 2, subunits: ["SL1.9", "SL2.1", "SL3.1", "SL4.1", "SL5.11"] },
+            { block: 4, subject: "Block4", title: "Flashcard 20' + làm lại câu sai", mins: 40, subunits: [] }
+          ],
+          5: [
+            { block: 1, subject: "Math", title: "Tổng hợp — 5 câu + 2 yếu", calc: "GDC ALLOWED", mins: 50, weakAdd: 2, subunits: ["SL1.1", "SL2.4", "SL3.3", "SL4.2", "SL5.1"] },
+            { block: 2, subject: "Biology", title: "2 câu viết dài về Subunit yếu", mins: 50, weakAdd: 2, subunits: [] },
+            { block: 3, subject: "Chemistry", title: "Tổng hợp: 6 MCQ + 1 cấu trúc + 4 yếu", mins: 50, weakAdd: 4, subunits: ["R1.2", "R2.2", "R3.2", "S1.3", "S2.3", "R1.3", "S1.1"] },
+            { block: 4, subject: "Block4", title: "Tổng hợp lỗi cả tuần vào Sổ lỗi sai", mins: 40, subunits: [] }
+          ],
+          6: [
+            { block: 1, subject: "Mock", title: "Thi thử Biology Paper 1 HL (2h)", mins: 120, examName: "Biology Paper 1 HL (Tuần 2)", subunits: [] },
+            { block: 2, subject: "Review", title: "Chấm theo Markscheme + ghi lỗi (45')", mins: 45, subunits: [] },
+            { block: 3, subject: "Chemistry", title: "Trắc nghiệm — 15 câu", mins: 50, subunits: ["R2.3", "R3.3", "S1.4", "S2.4", "R3.4", "S1.5", "S1.1", "S2.1", "S3.1", "R1.1", "R2.1", "R3.1", "S1.2", "S2.2", "S3.2"] },
+            { block: 4, subject: "Rest", title: "Nghỉ", mins: 0, subunits: [] }
+          ],
+          7: [
+            { block: 1, subject: "Block4", title: "Ôn Sổ lỗi sai 1h & So tỷ lệ đúng với Tuần 1", mins: 60, subunits: [] },
+            { block: 2, subject: "Rest", title: "Nghỉ", mins: 0, subunits: [] },
+            { block: 3, subject: "Rest", title: "Nghỉ", mins: 0, subunits: [] },
+            { block: 4, subject: "Rest", title: "Nghỉ", mins: 0, subunits: [] }
+          ]
+        }
+      },
+      3: {
+        goal: "Luyện tổng hợp bấm giờ như phòng thi thật & giảm rõ lỗi vặt (đơn vị, s.f., đọc sai đề).",
+        days: {
+          1: [
+            { block: 1, subject: "Math", title: "Paper 1 (Không máy tính) — 7 câu", calc: "NO CALCULATOR", mins: 50, subunits: ["SL1.2", "SL2.2", "SL3.2", "SL4.7", "SL5.2", "SL5.5", "SL2.3"] },
+            { block: 2, subject: "Biology", title: "2 câu dữ liệu (Data-based)", mins: 50, subunits: ["B3.3 + C3.2", "B4.1 + D3.3"] },
+            { block: 3, subject: "Chemistry", title: "Cấu trúc — 6 câu", mins: 50, subunits: ["S2.1", "S3.1", "R1.1", "R2.1", "R3.1", "S1.2"] },
+            { block: 4, subject: "Block4", title: "Flashcard 20' + làm lại câu sai", mins: 40, subunits: [] }
+          ],
+          2: [
+            { block: 1, subject: "Biology", title: "Trắc nghiệm — 15 câu", mins: 50, subunits: ["A3.2", "A4.1", "A4.2", "A1.1", "B3.3", "B4.1", "B4.2", "C3.2", "C4.1", "C4.2", "C1.1", "D3.3", "D4.1", "D4.2", "D4.3"] },
+            { block: 2, subject: "Math", title: "Paper 2 (Dùng GDC) — 7 câu", calc: "GDC ALLOWED", mins: 50, subunits: ["SL1.3", "SL2.5", "SL3.6", "SL4.3", "SL5.3", "SL4.6", "SL5.4"] },
+            { block: 3, subject: "Biology", title: "2 câu viết dài (Extended)", mins: 50, subunits: ["A4.1 + D4.1", "A4.2 + C4.1"] },
+            { block: 4, subject: "Block4", title: "Flashcard 20' + làm lại câu sai", mins: 40, subunits: [] }
+          ],
+          3: [
+            { block: 1, subject: "Chemistry", title: "Trắc nghiệm — 12 câu", mins: 50, subunits: ["R1.2", "R2.2", "R3.2", "S1.3", "S2.3", "R1.3", "R2.3", "R3.3", "S1.4", "S2.4", "R3.4", "S1.5"] },
+            { block: 2, subject: "Math", title: "Paper 1 (Không máy tính) — 7 câu", calc: "NO CALCULATOR", mins: 50, subunits: ["SL1.5", "SL2.6", "SL3.4", "SL4.11", "SL5.6", "SL1.7", "SL2.7"] },
+            { block: 3, subject: "Biology", title: "2 câu dữ liệu (Data-based)", mins: 50, subunits: ["D4.2 + C4.2", "D4.3 + B4.2"] },
+            { block: 4, subject: "Block4", title: "IA/TOK (hoặc Flashcard + câu sai)", mins: 40, iaTok: true, subunits: [] }
+          ],
+          4: [
+            { block: 1, subject: "Biology", title: "Trắc nghiệm — 15 câu", mins: 50, subunits: ["A1.2", "A2.1", "A2.2", "B1.1", "B1.2", "B2.1", "B2.2", "C1.2", "C1.3", "C2.1", "D1.1", "D1.2", "D1.3", "D2.1", "D2.2"] },
+            { block: 2, subject: "Chemistry", title: "Cấu trúc — 6 câu", mins: 50, subunits: ["S2.2", "S3.2", "R1.2", "R2.2", "R3.2", "S1.3"] },
+            { block: 3, subject: "Math", title: "Paper 2 (Dùng GDC) — 7 câu", calc: "GDC ALLOWED", mins: 50, subunits: ["SL1.6", "SL2.9", "SL3.8", "SL4.4", "SL5.8", "SL4.8", "SL5.10"] },
+            { block: 4, subject: "Block4", title: "Flashcard 20' + làm lại câu sai", mins: 40, subunits: [] }
+          ],
+          5: [
+            { block: 1, subject: "Math", title: "Tổng hợp — 7 câu", calc: "GDC ALLOWED", mins: 50, subunits: ["SL1.8", "SL2.11", "SL3.5", "SL4.9", "SL5.7", "SL1.4", "SL2.8"] },
+            { block: 2, subject: "Biology", title: "2 câu viết dài (Extended)", mins: 50, subunits: ["C1.1 + A1.1", "C1.2 + B1.1"] },
+            { block: 3, subject: "Chemistry", title: "Tổng hợp: 10 MCQ + 1 cấu trúc", mins: 50, subunits: ["S1.1", "S2.1", "S3.1", "R1.1", "R2.1", "R3.1", "S1.2", "S2.2", "S3.2", "R1.2", "S2.3"] },
+            { block: 4, subject: "Block4", title: "Tổng hợp lỗi cả tuần vào Sổ lỗi sai", mins: 40, subunits: [] }
+          ],
+          6: [
+            { block: 1, subject: "Mock", title: "Thi thử Chemistry Paper 1 SL (1h30)", mins: 90, examName: "Chemistry Paper 1 SL (Tuần 3)", subunits: [] },
+            { block: 2, subject: "Review", title: "Chấm theo Markscheme + ghi lỗi (45')", mins: 45, subunits: [] },
+            { block: 3, subject: "Math", title: "Tổng hợp — 7 câu", calc: "GDC ALLOWED", mins: 50, subunits: ["SL1.9", "SL2.10", "SL3.7", "SL4.10", "SL5.9", "SL4.12", "SL5.11"] },
+            { block: 4, subject: "Rest", title: "Nghỉ", mins: 0, subunits: [] }
+          ],
+          7: [
+            { block: 1, subject: "Block4", title: "Ôn Sổ lỗi sai 1h & Tổng kết 3 tuần", mins: 60, subunits: [] },
+            { block: 2, subject: "Rest", title: "Nghỉ", mins: 0, subunits: [] },
+            { block: 3, subject: "Rest", title: "Nghỉ", mins: 0, subunits: [] },
+            { block: 4, subject: "Rest", title: "Nghỉ", mins: 0, subunits: [] }
+          ]
+        }
+      }
+    };
+
+    // =========================================================================
+    // 3. STATE & STORAGE ENGINE (LOCAL + GOOGLE DRIVE SYNC)
+    // =========================================================================
+    const STORE_KEY = "IBDP_SPRINT_DB_V2";
+    const DRAFT_KEY = "IBDP_SPRINT_EXAM_DRAFT_V2";
+    const USER_KEY = "IBDP_SPRINT_CURRENT_USER";
+
+    let DB = {
+      db_url: "",
+      users: [{ user_name: "Đan Lê", start_date: new Date().toISOString().slice(0, 10), holiday_offset: 0, weak_bio: [], weak_chem: [], weak_math: [], ia_tok_done: [] }],
+      logs: [],
+      questions: [],
+      attempts: [],
+      mocks: []
+    };
+
+    let currentUser = "";
+    let selWeek = 1;
+    let selDay = 1;
+    let heatmapTab = "Biology";
+    let parentAuthorized = false;
+
+    // Active exam session state
+    let examSession = null; // { week, day, block, blockDef, questions, mode: 'exam'|'review', startTs, durationSec, answers: {qid:{text, paperDone, sketchData, paperData, checked:[], errorType, errorNote}} }
+    let timerInterval = null;
+    let mockTimerInterval = null;
+    let mockStartTs = null;
+    let mockDurationSec = 5400;
+    let activeMockBlock = null;
+    const canvasInstances = {};
+
+    function loadLocalDB() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          DB = Object.assign(DB, parsed);
+        }
+      } catch (e) { }
+    }
+
+    function saveLocalDB() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch (e) { }
+    }
+
+    async function callGasApi(action, dataObj, extraPayload) {
+      if (!CONFIG.GAS_API_URL) return { ok: false, localOnly: true };
+      setSyncBadge("syncing");
+      try {
+        const body = Object.assign({ token: CONFIG.APP_TOKEN, action: action, data: dataObj }, extraPayload || {});
+        const res = await fetch(CONFIG.GAS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(body)
+        });
+        const json = await res.json();
+        setSyncBadge(json.ok ? "synced" : "error");
+        return json;
+      } catch (err) {
+        console.error("GAS API Error:", err);
+        setSyncBadge("error");
+        return { ok: false, error: err.message };
+      }
+    }
+
+    async function syncFromServer(showAlert) {
+      if (!CONFIG.GAS_API_URL) {
+        setSyncBadge("local");
+        return;
+      }
+      const res = await callGasApi("get_all_data", {});
+      if (res && res.ok) {
+        if (Array.isArray(res.users) && res.users.length) DB.users = res.users;
+        if (Array.isArray(res.logs)) DB.logs = res.logs;
+        if (Array.isArray(res.questions) && res.questions.length) DB.questions = res.questions;
+        if (Array.isArray(res.attempts)) DB.attempts = res.attempts;
+        if (Array.isArray(res.mocks)) DB.mocks = res.mocks;
+        if (res.db_url) DB.db_url = res.db_url;
+        saveLocalDB();
+        renderQuickUsers();
+        if (currentUser && !document.getElementById("studentScreen").classList.contains("hidden")) renderStudentDashboard();
+        if (parentAuthorized && !document.getElementById("parentScreen").classList.contains("hidden")) renderParentDashboard();
+        if (showAlert) alert("✅ Đã đồng bộ dữ liệu mới nhất từ Google Drive!");
+      } else if (showAlert) {
+        alert("⚠️ Không thể kết nối Google Drive. Kiểm tra lại GAS_API_URL và quyền Anyone.");
+      }
+    }
+
+    function setSyncBadge(state) {
+      const el = document.getElementById("syncBadge");
+      const hint = document.getElementById("loginSyncHint");
+      if (!el) return;
+      if (state === "synced") {
+        el.className = "px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800";
+        el.textContent = "☁️ Đã đồng bộ Google Drive";
+        if (hint) hint.textContent = "☁️ Đã kết nối Google Drive";
+      } else if (state === "syncing") {
+        el.className = "px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800";
+        el.textContent = "⏳ Đang đồng bộ Drive...";
+      } else if (state === "error") {
+        el.className = "px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-100 text-rose-800";
+        el.textContent = "⚠️ Lưu tạm (lỗi mạng)";
+      } else {
+        el.className = "px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600";
+        el.textContent = "💾 Local Demo (chưa gắn Drive)";
+        if (hint) hint.textContent = "💾 Chế độ Local (chưa gắn link Apps Script)";
+      }
+    }
+
+    function getDeviceLabel() {
+      const ua = navigator.userAgent;
+      if (/iPad|Macintosh/i.test(ua) && 'ontouchend' in document) return "iPad";
+      if (/iPhone/i.test(ua)) return "iPhone";
+      if (/Android/i.test(ua)) return "Android";
+      if (/Mac/i.test(ua)) return "Mac";
+      return "PC/Web";
+    }
+
+    function logAccess(eventType, detail, durationSec) {
+      const entry = {
+        log_id: "LOG-" + Date.now(),
+        user_name: currentUser || "Parent",
+        timestamp: new Date().toISOString(),
+        event_type: eventType,
+        detail: detail || "",
+        duration_sec: durationSec || 0,
+        device: getDeviceLabel()
+      };
+      DB.logs.unshift(entry);
+      saveLocalDB();
+      callGasApi("log_access", entry);
+    }
+
+    function getUserObj(name) {
+      const target = (name || currentUser || "").trim().toLowerCase();
+      let u = DB.users.find(x => String(x.user_name).trim().toLowerCase() === target);
+      if (!u) {
+        u = { user_name: name || currentUser || "Đan Lê", start_date: new Date().toISOString().slice(0, 10), holiday_offset: 0, weak_bio: [], weak_chem: [], weak_math: [], ia_tok_done: [] };
+        DB.users.push(u);
+        saveLocalDB();
+        callGasApi("upsert_user", u);
+      }
+      return u;
+    }
+
+    // =========================================================================
+    // 4. HELPER: TÁCH MÃ SUBUNIT GHÉP (+) & RENDER KATEX
+    // =========================================================================
+    function splitSubunits(subunitStr) {
+      return String(subunitStr || "")
+        .split(/\+|,|;/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function renderMath(el) {
+      if (typeof renderMathInElement === "function" && el) {
+        renderMathInElement(el, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$", right: "$", display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    function formatMarkdownText(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*(.+?)\*/g, "<em>$1</em>")
+        .replace(/\n/g, "<br/>");
+    }
+
+    function hideAllScreens() {
+      ["loginScreen", "studentScreen", "examScreen", "mockScreen", "block4Screen", "parentScreen"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+    }
+
+    // =========================================================================
+    // 5. LOGIN & NAVIGATION
+    // =========================================================================
+    function renderQuickUsers() {
+      const box = document.getElementById("quickUsers");
+      if (!box) return;
+      box.innerHTML = DB.users.map(u => `
+        <button type="button" onclick="loginAs('${u.user_name.replace(/'/g, "\\'")}')" class="px-3.5 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold">
+          👤 ${u.user_name}
+        </button>
+      `).join("");
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById("loginNameInput").value.trim();
+      if (!name) return;
+      loginAs(name);
+    }
+
+    function loginAs(name) {
+      currentUser = name.trim();
+      localStorage.setItem(USER_KEY, currentUser);
+      getUserObj(currentUser);
+      logAccess("Login", "Vào hệ thống IBDP Sprint", 0);
+      document.getElementById("topBar").classList.remove("hidden");
+      document.getElementById("navUserBadge").textContent = "👤 " + currentUser;
+      backToStudent();
+    }
+
+    function switchUser() {
+      localStorage.removeItem(USER_KEY);
+      currentUser = "";
+      parentAuthorized = false;
+      document.getElementById("topBar").classList.add("hidden");
+      hideAllScreens();
+      document.getElementById("loginScreen").classList.remove("hidden");
+      renderQuickUsers();
+    }
+
+    function backToStudent() {
+      clearInterval(timerInterval);
+      clearInterval(mockTimerInterval);
+      hideAllScreens();
+      document.getElementById("studentScreen").classList.remove("hidden");
+      renderStudentDashboard();
+      checkSavedDraft();
+    }
+
+    // =========================================================================
+    // 6. STUDENT DASHBOARD (21-DAY SCHEDULE)
+    // =========================================================================
+    function selectWeek(w) { selWeek = w; selDay = 1; renderStudentDashboard(); }
+    function selectDay(d) { selDay = d; renderStudentDashboard(); }
+
+    function updateStartDate(val) {
+      const u = getUserObj();
+      u.start_date = val;
+      saveLocalDB();
+      callGasApi("upsert_user", u);
+      renderStudentDashboard();
+    }
+
+    function shiftHoliday() {
+      if (!confirm("Lùi toàn bộ lịch học thêm 1 ngày (dành cho ngày lễ, không bỏ nội dung)?")) return;
+      const u = getUserObj();
+      u.holiday_offset = (Number(u.holiday_offset) || 0) + 1;
+      saveLocalDB();
+      callGasApi("upsert_user", u);
+      logAccess("Holiday_Shift", "Lùi lịch +" + u.holiday_offset + " ngày", 0);
+      renderStudentDashboard();
+    }
+
+    function getCalendarDateStr(week, day) {
+      const u = getUserObj();
+      if (!u.start_date) return "";
+      const base = new Date(u.start_date + "T00:00:00");
+      const offset = (week - 1) * 7 + (day - 1) + (Number(u.holiday_offset) || 0);
+      base.setDate(base.getDate() + offset);
+      return base.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
+    }
+
+    function getUserAttempts() {
+      return DB.attempts.filter(a => String(a.user_name).trim().toLowerCase() === currentUser.trim().toLowerCase());
+    }
+
+    function renderStudentDashboard() {
+      const u = getUserObj();
+      document.getElementById("startDateInput").value = u.start_date || new Date().toISOString().slice(0, 10);
+
+      // Week tabs styling
+      [1, 2, 3].forEach(w => {
+        const btn = document.getElementById("tabW" + w);
+        btn.className = w === selWeek
+          ? "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm"
+          : "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200";
+      });
+
+      const dateStr = getCalendarDateStr(selWeek, selDay);
+      document.getElementById("dayHeading").textContent = `Tuần ${selWeek} — Ngày ${selDay} (${DAY_NAMES[selDay]}${dateStr ? " • " + dateStr : ""})`;
+      document.getElementById("daySubHeading").textContent = SCHEDULE[selWeek].goal;
+
+      // Error badge count
+      const myAttempts = getUserAttempts();
+      const errAttempts = myAttempts.filter(a => a.score < a.max_marks);
+      document.getElementById("errCountBadge").textContent = errAttempts.length;
+
+      // Day bar
+      const dayBar = document.getElementById("daySelectorBar");
+      dayBar.innerHTML = [1, 2, 3, 4, 5, 6, 7].map(d => {
+        const doneCount = myAttempts.filter(a => a.week === selWeek && a.day === d).length;
+        const active = d === selDay;
+        return `
+          <button onclick="selectDay(${d})" class="py-2 px-1 rounded-xl border text-center transition ${active ? 'bg-indigo-600 text-white border-indigo-600 shadow' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'}">
+            <div class="text-[11px] font-bold">${DAY_NAMES[d].replace('Thứ ', 'T')}</div>
+            <div class="text-[10px] ${active ? 'text-indigo-100' : 'text-slate-400'}">${getCalendarDateStr(selWeek, d)}</div>
+            ${doneCount > 0 ? `<div class="text-[10px] mt-0.5 ${active ? 'text-emerald-200' : 'text-emerald-600'} font-bold">✓ ${doneCount}c</div>` : ''}
+          </button>`;
+      }).join("");
+
+      // Weak banner for Week 2-3
+      const wb = document.getElementById("weakBanner");
+      if (selWeek >= 2 && (u.weak_bio.length || u.weak_chem.length || u.weak_math.length)) {
+        wb.classList.remove("hidden");
+        document.getElementById("weakBannerContent").innerHTML = `
+          <span><strong>Biology:</strong> ${u.weak_bio.join(", ") || "Chưa chốt"}</span>
+          <span><strong>Chemistry:</strong> ${u.weak_chem.join(", ") || "Chưa chốt"}</span>
+          <span><strong>Math:</strong> ${u.weak_math.join(", ") || "Chưa chốt"}</span>`;
+      } else {
+        wb.classList.add("hidden");
+      }
+
+      // Render 4 blocks
+      const blocks = SCHEDULE[selWeek].days[selDay];
+      const grid = document.getElementById("blocksGrid");
+      grid.innerHTML = blocks.map(b => {
+        const matchedQs = getQuestionsForBlock(selWeek, selDay, b);
+        const doneQs = myAttempts.filter(a => a.week === selWeek && a.day === selDay && a.block === b.block);
+        const isRest = b.subject === "Rest";
+        const isMock = b.subject === "Mock";
+        const isBlock4 = b.subject === "Block4";
+        const isReview = b.subject === "Review";
+
+        const subjColor = {
+          Math: "bg-blue-100 text-blue-800",
+          Biology: "bg-emerald-100 text-emerald-800",
+          Chemistry: "bg-orange-100 text-orange-800",
+          Mock: "bg-purple-100 text-purple-800",
+          Block4: "bg-amber-100 text-amber-800",
+          Review: "bg-teal-100 text-teal-800",
+          Rest: "bg-slate-100 text-slate-500"
+        }[b.subject] || "bg-slate-100 text-slate-700";
+
+        let actionBtn = "";
+        if (isRest) {
+          actionBtn = `<span class="text-xs text-slate-400 italic">Khối nghỉ ngơi phục hồi năng lượng</span>`;
+        } else if (isMock) {
+          actionBtn = `<button onclick="openMockScreen(${selWeek},${selDay},${b.block})" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow">⏱️ Mở phòng Thi thử (${b.mins}')</button>`;
+        } else if (isBlock4 || isReview) {
+          actionBtn = `<button onclick="openBlock4Screen(${selWeek},${selDay},${b.block})" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow">⚡ Mở Khối ôn tập & Sổ lỗi sai</button>`;
+        } else {
+          const hasQ = matchedQs.length > 0;
+          actionBtn = hasQ
+            ? `<button onclick="startExamBlock(${selWeek},${selDay},${b.block})" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow">▶ Vào làm bài (${matchedQs.length} câu • ${b.mins}')</button>`
+            : `<span class="text-xs text-amber-700 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200">Chưa nạp đề cho khối này (Vào Góc Phụ huynh → JSON Import)</span>`;
+        }
+
+        return `
+          <div class="bg-white rounded-2xl border ${doneQs.length ? 'border-emerald-300 bg-emerald-50/20' : 'border-slate-200'} p-4 shadow-sm flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-bold text-slate-400">KHỐI ${b.block}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${subjColor}">${b.subject}</span>
+                  ${b.calc ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${b.calc.includes('NO') ? 'bg-rose-100 text-rose-800' : 'bg-sky-100 text-sky-800'}">${b.calc}</span>` : ''}
+                </div>
+                <span class="text-[11px] text-slate-400 font-medium">${BLOCK_TIMES[b.block]}</span>
+              </div>
+              <h3 class="font-bold text-slate-900 text-sm">${b.title}</h3>
+              ${b.subunits.length ? `<div class="mt-2 flex flex-wrap gap-1">${b.subunits.map(s => `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-mono">${s}</span>`).join("")}</div>` : ''}
+              ${b.weakAdd ? `<div class="mt-1.5 text-[11px] text-indigo-700 font-medium">+ ${b.weakAdd} câu từ Top 3 subunit yếu</div>` : ''}
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+              ${actionBtn}
+              ${doneQs.length ? `<span class="text-xs font-bold text-emerald-700">✓ Đã làm ${doneQs.length} câu</span>` : ''}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function getQuestionsForBlock(week, day, blockDef) {
+      // Ưu tiên khớp chính xác week/day/block
+      let exact = DB.questions.filter(q => Number(q.week) === week && Number(q.day) === day && Number(q.block) === blockDef.block);
+      if (exact.length > 0) return exact;
+      // Dự phòng: khớp môn + subunit (để dùng lại kho đề cho Tuần 2-3 nếu chưa nạp riêng)
+      if (!blockDef.subunits || blockDef.subunits.length === 0) return [];
+      const wanted = new Set(blockDef.subunits.map(s => s.trim()));
+      return DB.questions.filter(q => q.subject === blockDef.subject && (wanted.has(q.subunit) || splitSubunits(q.subunit).some(x => wanted.has(x)))).slice(0, blockDef.subunits.length);
+    }
+
+    // =========================================================================
+    // 7. EXAM MODE (KHÓA MARKSCHEME) -> POST-SUBMISSION REVIEW MODE
+    // =========================================================================
+    function startExamBlock(week, day, blockNum) {
+      const blockDef = SCHEDULE[week].days[day].find(b => b.block === blockNum);
+      const qs = getQuestionsForBlock(week, day, blockDef);
+      if (!qs.length) return alert("Khối này chưa có câu hỏi trong ngân hàng đề.");
+
+      examSession = {
+        user: currentUser,
+        week, day, block: blockNum,
+        blockDef,
+        questions: qs,
+        mode: "exam",
+        startTs: Date.now(),
+        durationSec: (blockDef.mins || 50) * 60,
+        answers: {}
+      };
+      qs.forEach(q => {
+        examSession.answers[q.q_id] = { text: "", paperDone: false, sketchData: "", paperData: "", checked: [], errorType: "", errorNote: "" };
+      });
+
+      saveDraft();
+      logAccess("Start_Block", `W${week}D${day} Khối ${blockNum}: ${blockDef.subject} (${qs.length} câu)`, 0);
+      openExamUI();
+    }
+
+    function saveDraft() {
+      if (!examSession || examSession.mode !== "exam") return;
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(examSession)); } catch (e) { }
+    }
+
+    function checkSavedDraft() {
+      const banner = document.getElementById("resumeBanner");
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        if (!raw) { banner.classList.add("hidden"); return; }
+        const d = JSON.parse(raw);
+        if (d && d.user === currentUser && d.mode === "exam") {
+          document.getElementById("resumeText").textContent = `Tuần ${d.week} Ngày ${d.day} Khối ${d.block} (${d.blockDef.subject} — ${d.questions.length} câu)`;
+          banner.classList.remove("hidden");
+        } else {
+          banner.classList.add("hidden");
+        }
+      } catch (e) { banner.classList.add("hidden"); }
+    }
+
+    function resumeSavedDraft() {
+      try {
+        examSession = JSON.parse(localStorage.getItem(DRAFT_KEY));
+        if (examSession) openExamUI();
+      } catch (e) { }
+    }
+
+    function discardSavedDraft() {
+      localStorage.removeItem(DRAFT_KEY);
+      document.getElementById("resumeBanner").classList.add("hidden");
+    }
+
+    function openExamUI() {
+      hideAllScreens();
+      document.getElementById("examScreen").classList.remove("hidden");
+      document.getElementById("examTitle").textContent = `Tuần ${examSession.week} Ngày ${examSession.day} • Khối ${examSession.block}: ${examSession.blockDef.subject} — ${examSession.blockDef.title}`;
+      document.getElementById("examSubInfo").textContent = `${examSession.questions.length} câu hỏi • Chế độ phòng thi (Markscheme bị ẩn hoàn toàn cho đến khi bấm Nộp bài)`;
+
+      const calcBadge = document.getElementById("examCalcBadge");
+      if (examSession.blockDef.calc) {
+        calcBadge.classList.remove("hidden");
+        calcBadge.textContent = examSession.blockDef.calc;
+        calcBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold " + (examSession.blockDef.calc.includes("NO") ? "bg-rose-100 text-rose-800" : "bg-sky-100 text-sky-800");
+      } else {
+        calcBadge.classList.add("hidden");
+      }
+
+      renderExamModeState();
+      renderExamQuestions();
+      startRealTimeTimer();
+    }
+
+    function renderExamModeState() {
+      const isExam = examSession.mode === "exam";
+      document.getElementById("examModePill").textContent = isExam ? "ĐANG LÀM BÀI" : "CHẤM ĐIỂM & GHI LỖI";
+      document.getElementById("examModePill").className = isExam
+        ? "px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800"
+        : "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800";
+      document.getElementById("btnSubmitExam").classList.toggle("hidden", !isExam);
+      document.getElementById("btnFinishReview").classList.toggle("hidden", isExam);
+    }
+
+    function startRealTimeTimer() {
+      clearInterval(timerInterval);
+      if (examSession.mode !== "exam") return;
+      const update = () => {
+        const elapsed = Math.floor((Date.now() - examSession.startTs) / 1000);
+        const rem = Math.max(0, examSession.durationSec - elapsed);
+        const m = String(Math.floor(rem / 60)).padStart(2, "0");
+        const s = String(rem % 60).padStart(2, "0");
+        const box = document.getElementById("timerBox");
+        box.textContent = `${m}:${s}`;
+        box.className = rem <= 300
+          ? "px-3 py-1.5 rounded-xl bg-rose-600 text-white font-mono font-bold text-sm tracking-wider animate-pulse"
+          : "px-3 py-1.5 rounded-xl bg-slate-900 text-white font-mono font-bold text-sm tracking-wider";
+      };
+      update();
+      timerInterval = setInterval(update, 1000);
+    }
+
+    function updateQNavBar() {
+      const nav = document.getElementById("qNavBar");
+      nav.innerHTML = `<span class="text-xs font-semibold text-slate-500 mr-1">Câu hỏi:</span>` +
+        examSession.questions.map((q, idx) => {
+          const ans = examSession.answers[q.q_id];
+          const answered = !!(ans.text.trim() || ans.paperDone || ans.sketchData || ans.paperData);
+          return `<a href="#qcard-${q.q_id}" class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold border ${answered ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${idx + 1}</a>`;
+        }).join("");
+    }
+
+    function renderExamQuestions() {
+      const container = document.getElementById("examQuestionsContainer");
+      const isExam = examSession.mode === "exam";
+
+      container.innerHTML = examSession.questions.map((q, idx) => {
+        const ans = examSession.answers[q.q_id];
+        const isMcq = Array.isArray(q.options) && q.options.length > 0;
+        const mcqCorrect = isMcq && ans.text === q.correct_answer;
+
+        let inputArea = "";
+        if (isExam) {
+          if (isMcq) {
+            inputArea = `<div class="space-y-2 mt-3">${q.options.map(opt => {
+              const letter = opt.trim().charAt(0);
+              const sel = ans.text === letter;
+              return `
+                <label class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${sel ? 'bg-indigo-50 border-indigo-500 ring-1 ring-indigo-500' : 'bg-white border-slate-200 hover:bg-slate-50'}">
+                  <input type="radio" name="mcq-${q.q_id}" value="${letter}" ${sel ? 'checked' : ''} onchange="setAnswerText('${q.q_id}', '${letter}')" class="mt-0.5" />
+                  <span class="text-sm text-slate-800">${formatMarkdownText(opt)}</span>
+                </label>`;
+            }).join("")}</div>`;
+          } else {
+            inputArea = `
+              <div class="mt-3 space-y-3">
+                <textarea rows="4" oninput="setAnswerText('${q.q_id}', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm" placeholder="Nhập câu trả lời của con (hoặc làm ra giấy rồi tích ô bên dưới / chụp ảnh tải lên)...">${ans.text || ''}</textarea>
+                <div class="flex flex-wrap items-center gap-3 text-xs">
+                  <label class="flex items-center gap-1.5 font-medium text-slate-700 cursor-pointer bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+                    <input type="checkbox" ${ans.paperDone ? 'checked' : ''} onchange="setPaperDone('${q.q_id}', this.checked)" />
+                    Đã làm câu này ra giấy
+                  </label>
+                  <button type="button" onclick="toggleCanvasPad('${q.q_id}')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold border border-indigo-200">✏️ Bảng vẽ phác thảo</button>
+                  <label class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold border border-emerald-200 cursor-pointer">
+                    📷 Chụp / Tải ảnh bài giấy
+                    <input type="file" accept="image/*" capture="environment" onchange="handlePaperPhotoUpload('${q.q_id}', event)" class="hidden" />
+                  </label>
+                </div>
+
+                <!-- Canvas Sketchpad -->
+                <div id="padWrap-${q.q_id}" class="${q.requires_drawing || ans.sketchData ? '' : 'hidden'} border border-slate-300 rounded-xl overflow-hidden bg-slate-50">
+                  <div class="p-2 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" onclick="setPadColor('${q.q_id}','#0f172a')" class="w-5 h-5 rounded-full bg-slate-900 border border-white shadow"></button>
+                      <button type="button" onclick="setPadColor('${q.q_id}','#2563eb')" class="w-5 h-5 rounded-full bg-blue-600 border border-white shadow"></button>
+                      <button type="button" onclick="setPadColor('${q.q_id}','#dc2626')" class="w-5 h-5 rounded-full bg-red-600 border border-white shadow"></button>
+                      <button type="button" onclick="setPadColor('${q.q_id}','#16a34a')" class="w-5 h-5 rounded-full bg-green-600 border border-white shadow"></button>
+                      <button type="button" onclick="setPadEraser('${q.q_id}')" class="px-2 py-0.5 rounded bg-white border text-slate-700">Tẩy</button>
+                      <button type="button" onclick="undoPad('${q.q_id}')" class="px-2 py-0.5 rounded bg-white border text-slate-700">Hoàn tác</button>
+                      <button type="button" onclick="clearPad('${q.q_id}')" class="px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700">Xóa hết</button>
+                    </div>
+                    <select onchange="setPadGrid('${q.q_id}', this.value)" class="px-2 py-0.5 rounded border bg-white text-xs">
+                      <option value="xy" ${q.subject === 'Math' ? 'selected' : ''}>Nền: Trục tọa độ XY</option>
+                      <option value="grid" ${q.subject !== 'Math' ? 'selected' : ''}>Nền: Lưới ô ly</option>
+                      <option value="blank">Nền: Trắng</option>
+                    </select>
+                  </div>
+                  <canvas id="canvas-${q.q_id}" width="640" height="320" class="canvas-pad w-full block"></canvas>
+                </div>
+
+                <!-- Paper Photo Preview -->
+                <div id="paperPrev-${q.q_id}" class="${ans.paperData ? '' : 'hidden'} p-2 bg-slate-50 rounded-xl border border-slate-200 flex items-center gap-3">
+                  <img src="${ans.paperData || ''}" class="h-20 rounded-lg border cursor-pointer" onclick="openLightboxImg(this.src)" />
+                  <div class="text-xs text-slate-600">
+                    <div class="font-semibold text-emerald-700">✓ Đã đính kèm ảnh bài giấy (đã nén)</div>
+                    <button type="button" onclick="removePaperPhoto('${q.q_id}')" class="text-rose-600 hover:underline mt-1">Xóa ảnh</button>
+                  </div>
+                </div>
+              </div>`;
+          }
+        } else {
+          // REVIEW / GRADING MODE
+          const autoScore = isMcq ? (mcqCorrect ? q.max_marks : 0) : ans.checked.length;
+          const needErrorTag = autoScore < q.max_marks;
+
+          const studentVisuals = (ans.sketchData || ans.paperData) ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+              ${ans.sketchData ? `<div class="border rounded-xl p-2 bg-white"><div class="text-[11px] font-bold text-slate-500 mb-1">Bài vẽ phác thảo của con:</div><img src="${ans.sketchData}" class="w-full rounded cursor-pointer" onclick="openLightboxImg(this.src)"/></div>` : ''}
+              ${ans.paperData ? `<div class="border rounded-xl p-2 bg-white"><div class="text-[11px] font-bold text-slate-500 mb-1">Ảnh bài làm trên giấy:</div><img src="${ans.paperData}" class="w-full rounded cursor-pointer" onclick="openLightboxImg(this.src)"/></div>` : ''}
+            </div>` : '';
+
+          const msVisual = q.markscheme_svg ? `
+            <div class="border border-emerald-200 rounded-xl p-2 bg-white mt-2">
+              <div class="flex justify-between items-center mb-1">
+                <span class="text-[11px] font-bold text-emerald-700">Hình vẽ chuẩn Markscheme:</span>
+                <button type="button" onclick="openLightboxSvg('${q.q_id}','ms')" class="text-[11px] text-indigo-600 font-semibold">🔍 Phóng to</button>
+              </div>
+              <div class="svg-box">${q.markscheme_svg}</div>
+            </div>` : '';
+
+          inputArea = `
+            <div class="mt-4 pt-3 border-t border-slate-200 space-y-3">
+              <div class="bg-slate-50 rounded-xl p-3 text-xs">
+                <div class="font-bold text-slate-600 mb-1">Bài làm của con:</div>
+                <div class="text-slate-800">${ans.text ? formatMarkdownText(ans.text) : (ans.paperDone ? '<em>(Đã làm trên giấy)</em>' : '<em class="text-rose-600">(Bỏ trống)</em>')}</div>
+                ${studentVisuals}
+              </div>
+
+              <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-emerald-900">📋 Markscheme chuẩn IB (Tối đa ${q.max_marks} điểm)</span>
+                  <span id="scoreBadge-${q.q_id}" class="px-2.5 py-0.5 rounded-full text-xs font-bold ${autoScore === q.max_marks ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">${autoScore} / ${q.max_marks} điểm</span>
+                </div>
+                ${isMcq ? `
+                  <div class="text-xs ${mcqCorrect ? 'text-emerald-800' : 'text-rose-800'} font-semibold">
+                    ${mcqCorrect ? '✅ Chính xác!' : `❌ Sai — Đáp án đúng là ${q.correct_answer}`}
+                  </div>
+                  <div class="text-xs text-slate-700">${formatMarkdownText((q.markscheme || []).join('\n'))}</div>
+                ` : `
+                  <div class="text-[11px] text-emerald-800 italic">Tích vào từng ý điểm con đã viết đúng (nếu phân vân → mặc định không tích để tránh điểm ảo):</div>
+                  <div class="space-y-1.5">
+                    ${(q.markscheme || []).map((item, mIdx) => {
+            const chk = ans.checked.includes(mIdx);
+            return `
+                        <label class="flex items-start gap-2.5 p-2 rounded-lg bg-white border border-emerald-100 cursor-pointer text-xs">
+                          <input type="checkbox" ${chk ? 'checked' : ''} onchange="toggleMsCheck('${q.q_id}', ${mIdx}, this.checked)" class="mt-0.5 w-4 h-4 accent-emerald-600" />
+                          <span class="text-slate-800">${formatMarkdownText(item)}</span>
+                        </label>`;
+          }).join("")}
+                  </div>
+                `}
+                ${msVisual}
+              </div>
+
+              <!-- Error Classification -->
+              <div id="errBox-${q.q_id}" class="${needErrorTag ? '' : 'hidden'} bg-rose-50 border border-rose-200 rounded-xl p-3.5 space-y-2">
+                <div class="text-xs font-bold text-rose-900">⚠️ Bắt buộc phân loại lỗi (chưa đạt điểm tối đa):</div>
+                <div class="flex flex-wrap gap-2 text-xs">
+                  ${[
+              ["Knowledge", "1. Hổng kiến thức subunit"],
+              ["Keyword", "2. Thiếu từ khóa Markscheme / Command Term"],
+              ["Careless", "3. Lỗi vặt (đơn vị, s.f., đọc sai đề)"]
+            ].map(([val, lbl]) => `
+                    <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 cursor-pointer">
+                      <input type="radio" name="err-${q.q_id}" value="${val}" ${ans.errorType === val ? 'checked' : ''} onchange="setErrorType('${q.q_id}', '${val}')" />
+                      <span>${lbl}</span>
+                    </label>
+                  `).join("")}
+                </div>
+                <input type="text" value="${(ans.errorNote || '').replace(/"/g, '&quot;')}" oninput="setErrorNote('${q.q_id}', this.value)" class="w-full px-3 py-1.5 rounded-lg border border-rose-200 text-xs bg-white" placeholder="Ghi chú ngắn vào Sổ lỗi sai (VD: Quên đổi mm sang µm, thiếu từ 'hydrogen bonds')..." />
+              </div>
+            </div>`;
+        }
+
+        return `
+          <div id="qcard-${q.q_id}" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Câu ${idx + 1}</span>
+                <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 text-xs font-mono font-bold">${q.subunit}</span>
+                <span class="text-xs text-slate-500">${q.type}</span>
+              </div>
+              <span class="text-xs font-semibold text-slate-500">[${q.max_marks} mark${q.max_marks > 1 ? 's' : ''}]</span>
+            </div>
+            <div class="text-sm text-slate-900 leading-relaxed">${formatMarkdownText(q.question)}</div>
+            ${q.image_svg ? `
+              <div class="mt-3 p-3 rounded-xl border border-slate-200 bg-slate-50">
+                <div class="flex justify-end mb-1">
+                  <button type="button" onclick="openLightboxSvg('${q.q_id}','q')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">🔍 Phóng to hình</button>
+                </div>
+                <div class="svg-box">${q.image_svg}</div>
+              </div>` : ''}
+            ${inputArea}
+          </div>`;
+      }).join("");
+
+      renderMath(container);
+      updateQNavBar();
+
+      if (isExam) {
+        examSession.questions.forEach(q => {
+          if (!(Array.isArray(q.options) && q.options.length)) {
+            initCanvasPad(q.q_id, q.subject === "Math" ? "xy" : "grid");
+          }
+        });
+      }
+    }
+
+    function setAnswerText(qid, val) {
+      examSession.answers[qid].text = val;
+      saveDraft();
+      updateQNavBar();
+    }
+    function setPaperDone(qid, checked) {
+      examSession.answers[qid].paperDone = checked;
+      saveDraft();
+      updateQNavBar();
+    }
+    function toggleMsCheck(qid, mIdx, checked) {
+      const arr = examSession.answers[qid].checked;
+      if (checked && !arr.includes(mIdx)) arr.push(mIdx);
+      if (!checked) examSession.answers[qid].checked = arr.filter(x => x !== mIdx);
+      const q = examSession.questions.find(x => x.q_id === qid);
+      const score = Math.min(q.max_marks, examSession.answers[qid].checked.length);
+      const badge = document.getElementById("scoreBadge-" + qid);
+      badge.textContent = `${score} / ${q.max_marks} điểm`;
+      badge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold ${score === q.max_marks ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`;
+      document.getElementById("errBox-" + qid).classList.toggle("hidden", score === q.max_marks);
+    }
+    function setErrorType(qid, val) { examSession.answers[qid].errorType = val; }
+    function setErrorNote(qid, val) { examSession.answers[qid].errorNote = val; }
+
+    function confirmSubmitExam() {
+      const unanswered = examSession.questions.filter(q => {
+        const a = examSession.answers[q.q_id];
+        return !(a.text.trim() || a.paperDone || a.sketchData || a.paperData);
+      });
+      const msg = unanswered.length > 0
+        ? `Còn ${unanswered.length} câu chưa trả lời. Con chắc chắn muốn nộp bài để mở Markscheme chấm điểm không?`
+        : "Con chắc chắn muốn nộp bài và chuyển sang bước chấm điểm theo Markscheme?";
+      if (!confirm(msg)) return;
+
+      clearInterval(timerInterval);
+      examSession.timeSpentTotal = Math.floor((Date.now() - examSession.startTs) / 1000);
+      examSession.mode = "review";
+      localStorage.removeItem(DRAFT_KEY);
+      renderExamModeState();
+      renderExamQuestions();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function finishReviewAndSave() {
+      // Kiểm tra bắt buộc gắn nhãn lỗi với các câu chưa đạt điểm tối đa
+      for (const q of examSession.questions) {
+        const a = examSession.answers[q.q_id];
+        const isMcq = Array.isArray(q.options) && q.options.length > 0;
+        const score = isMcq ? (a.text === q.correct_answer ? q.max_marks : 0) : Math.min(q.max_marks, a.checked.length);
+        if (score < q.max_marks && !a.errorType) {
+          alert(`Vui lòng chọn phân loại lỗi cho Câu ${examSession.questions.indexOf(q) + 1} (${q.subunit}) trước khi lưu!`);
+          document.getElementById("qcard-" + q.q_id).scrollIntoView({ behavior: "smooth" });
+          return;
+        }
+      }
+
+      const perQSec = Math.round((examSession.timeSpentTotal || 0) / Math.max(1, examSession.questions.length));
+      const payloadList = examSession.questions.map(q => {
+        const a = examSession.answers[q.q_id];
+        const isMcq = Array.isArray(q.options) && q.options.length > 0;
+        const score = isMcq ? (a.text === q.correct_answer ? q.max_marks : 0) : Math.min(q.max_marks, a.checked.length);
+        return {
+          attempt_id: "ATT-" + Date.now() + "-" + Math.floor(Math.random() * 9999),
+          user_name: currentUser,
+          timestamp: new Date().toISOString(),
+          week: examSession.week,
+          day: examSession.day,
+          block: examSession.block,
+          q_id: q.q_id,
+          subunit: q.subunit,
+          user_answer: a.text || (a.paperDone ? "[Làm trên giấy]" : ""),
+          sketch_base64: a.sketchData || "",
+          paper_base64: a.paperData || "",
+          sketch_url: a.sketchData || "",
+          paper_url: a.paperData || "",
+          score: score,
+          max_marks: q.max_marks,
+          time_spent_sec: perQSec,
+          error_type: score < q.max_marks ? a.errorType : "",
+          error_note: score < q.max_marks ? a.errorNote : "",
+          checked_items: a.checked
+        };
+      });
+
+      const totalGot = payloadList.reduce((s, x) => s + x.score, 0);
+      const totalMax = payloadList.reduce((s, x) => s + x.max_marks, 0);
+
+      // Save locally first for instant UI
+      payloadList.forEach(item => {
+        const clone = Object.assign({}, item);
+        delete clone.sketch_base64;
+        delete clone.paper_base64;
+        DB.attempts.push(clone);
+      });
+      saveLocalDB();
+
+      logAccess("Submit_Block", `W${examSession.week}D${examSession.day} Khối ${examSession.block}: ${totalGot}/${totalMax}đ`, examSession.timeSpentTotal);
+      callGasApi("save_attempt", payloadList);
+
+      alert(`✅ Đã lưu kết quả: ${totalGot}/${totalMax} điểm (${Math.round(totalGot / totalMax * 100)}%)!`);
+      examSession = null;
+      backToStudent();
+    }
+
+    function exitExamScreen() {
+      if (examSession && examSession.mode === "exam") {
+        saveDraft();
+        if (!confirm("Bài làm đang dở đã được lưu nháp trên máy. Quay về lịch học?")) return;
+      }
+      backToStudent();
+    }
+
+    // =========================================================================
+    // 8. CANVAS SKETCHPAD & PAPER PHOTO COMPRESSION
+    // =========================================================================
+    function toggleCanvasPad(qid) {
+      document.getElementById("padWrap-" + qid).classList.toggle("hidden");
+    }
+
+    function initCanvasPad(qid, gridType) {
+      const canvas = document.getElementById("canvas-" + qid);
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const state = { canvas, ctx, drawing: false, color: "#0f172a", size: 2.5, grid: gridType, history: [] };
+      canvasInstances[qid] = state;
+
+      drawCanvasBackground(state);
+      const existing = examSession.answers[qid].sketchData;
+      if (existing) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0);
+        img.src = existing;
+      }
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+      };
+
+      const start = (e) => {
+        e.preventDefault();
+        state.history.push(canvas.toDataURL());
+        if (state.history.length > 15) state.history.shift();
+        state.drawing = true;
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      };
+      const move = (e) => {
+        if (!state.drawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.strokeStyle = state.color;
+        ctx.lineWidth = state.size;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.stroke();
+      };
+      const end = () => {
+        if (!state.drawing) return;
+        state.drawing = false;
+        examSession.answers[qid].sketchData = canvas.toDataURL("image/png");
+        saveDraft();
+        updateQNavBar();
+      };
+
+      canvas.onpointerdown = start;
+      canvas.onpointermove = move;
+      canvas.onpointerup = end;
+      canvas.onpointerleave = end;
+    }
+
+    function drawCanvasBackground(state) {
+      const { ctx, canvas, grid } = state;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (grid === "grid" || grid === "xy") {
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= canvas.width; x += 25) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+        for (let y = 0; y <= canvas.height; y += 25) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+      }
+      if (grid === "xy") {
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(0, canvas.height / 2); ctx.lineTo(canvas.width, canvas.height / 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(canvas.width / 2, 0); ctx.lineTo(canvas.width / 2, canvas.height); ctx.stroke();
+      }
+    }
+
+    function setPadColor(qid, c) { const s = canvasInstances[qid]; if (s) { s.color = c; s.size = 2.5; } }
+    function setPadEraser(qid) { const s = canvasInstances[qid]; if (s) { s.color = "#ffffff"; s.size = 14; } }
+    function setPadGrid(qid, g) { const s = canvasInstances[qid]; if (s) { s.grid = g; drawCanvasBackground(s); } }
+    function clearPad(qid) {
+      const s = canvasInstances[qid];
+      if (!s) return;
+      drawCanvasBackground(s);
+      examSession.answers[qid].sketchData = "";
+      saveDraft();
+      updateQNavBar();
+    }
+    function undoPad(qid) {
+      const s = canvasInstances[qid];
+      if (!s || !s.history.length) return;
+      const prev = s.history.pop();
+      const img = new Image();
+      img.onload = () => { s.ctx.clearRect(0, 0, s.canvas.width, s.canvas.height); s.ctx.drawImage(img, 0, 0); examSession.answers[qid].sketchData = prev; saveDraft(); };
+      img.src = prev;
+    }
+
+    function handlePaperPhotoUpload(qid, ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1000;
+          const scale = Math.min(1, maxW / img.width);
+          const c = document.createElement("canvas");
+          c.width = img.width * scale;
+          c.height = img.height * scale;
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          const compressed = c.toDataURL("image/jpeg", 0.72);
+          examSession.answers[qid].paperData = compressed;
+          saveDraft();
+          const prev = document.getElementById("paperPrev-" + qid);
+          prev.querySelector("img").src = compressed;
+          prev.classList.remove("hidden");
+          updateQNavBar();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removePaperPhoto(qid) {
+      examSession.answers[qid].paperData = "";
+      document.getElementById("paperPrev-" + qid).classList.add("hidden");
+      saveDraft();
+      updateQNavBar();
+    }
+
+    // =========================================================================
+    // 9. MOCK EXAM & BLOCK 4 (ERROR NOTEBOOK / FLASHCARDS)
+    // =========================================================================
+    function openMockScreen(week, day, blockNum) {
+      const b = SCHEDULE[week].days[day].find(x => x.block === blockNum);
+      activeMockBlock = { week, day, block: blockNum, examName: b.examName || b.title, mins: b.mins || 90 };
+      mockDurationSec = activeMockBlock.mins * 60;
+      mockStartTs = null;
+      clearInterval(mockTimerInterval);
+
+      hideAllScreens();
+      document.getElementById("mockScreen").classList.remove("hidden");
+      document.getElementById("mockTitle").textContent = activeMockBlock.examName;
+      document.getElementById("mockDesc").textContent = `Thời gian làm bài chuẩn IB: ${activeMockBlock.mins} phút. Bấm bắt đầu và làm bài trên đề giấy/PDF như phòng thi thật.`;
+      updateMockTimerDisplay(mockDurationSec);
+    }
+
+    function updateMockTimerDisplay(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      document.getElementById("mockTimerDisplay").textContent = `${h}:${m}:${s}`;
+    }
+
+    function startMockTimer() {
+      mockStartTs = Date.now();
+      logAccess("Start_Mock", activeMockBlock.examName, 0);
+      clearInterval(mockTimerInterval);
+      mockTimerInterval = setInterval(() => {
+        const rem = Math.max(0, mockDurationSec - Math.floor((Date.now() - mockStartTs) / 1000));
+        updateMockTimerDisplay(rem);
+      }, 1000);
+    }
+    function stopMockTimer() { clearInterval(mockTimerInterval); }
+
+    function saveMockExamResult(e) {
+      e.preventDefault();
+      const usedMin = mockStartTs ? Math.round((Date.now() - mockStartTs) / 60000) : activeMockBlock.mins;
+      const rec = {
+        mock_id: "MOCK-" + Date.now(),
+        user_name: currentUser,
+        week: activeMockBlock.week,
+        exam_name: activeMockBlock.examName,
+        raw_score: Number(document.getElementById("mockRawScore").value),
+        max_score: Number(document.getElementById("mockMaxScore").value),
+        ib_grade: document.getElementById("mockIbGrade").value,
+        time_used_min: usedMin,
+        notes: document.getElementById("mockNotes").value.trim(),
+        timestamp: new Date().toISOString()
+      };
+      DB.mocks.push(rec);
+      saveLocalDB();
+      callGasApi("save_mock", rec);
+      logAccess("Save_Mock", `${rec.exam_name}: ${rec.raw_score}/${rec.max_score} (IB ${rec.ib_grade})`, usedMin * 60);
+      alert("✅ Đã lưu kết quả đề thi thử!");
+      backToStudent();
+    }
+
+    function openErrorNotebook() { openBlock4Screen(selWeek, selDay, 4); }
+
+    function openBlock4Screen(week, day, blockNum) {
+      hideAllScreens();
+      document.getElementById("block4Screen").classList.remove("hidden");
+      const b = SCHEDULE[week].days[day].find(x => x.block === blockNum) || { title: "Sổ lỗi sai & Flashcard" };
+      document.getElementById("b4Title").textContent = `Tuần ${week} Ngày ${day} — ${b.title}`;
+
+      const u = getUserObj();
+      const iaKey = `W${week}D${day}`;
+      const iaBox = document.getElementById("b4IaTokBox");
+      if (b.iaTok) {
+        iaBox.classList.remove("hidden");
+        document.getElementById("iaTokCheckbox").checked = (u.ia_tok_done || []).includes(iaKey);
+      } else {
+        iaBox.classList.add("hidden");
+      }
+
+      const errs = getUserAttempts().filter(a => a.score < a.max_marks).reverse();
+      const box = document.getElementById("b4Content");
+      if (!errs.length) {
+        box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">🎉 Tuyệt vời! Chưa có câu sai nào trong Sổ lỗi sai.</div>`;
+        return;
+      }
+
+      box.innerHTML = errs.map(a => {
+        const q = DB.questions.find(x => x.q_id === a.q_id);
+        return `
+          <div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-sm space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-mono font-bold">${a.subunit}</span>
+                <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">${a.error_type || 'Lỗi'}</span>
+                <span class="text-slate-400">Tuần ${a.week} Ngày ${a.day}</span>
+              </div>
+              <span class="font-bold text-rose-700">${a.score}/${a.max_marks}đ</span>
+            </div>
+            ${q ? `<div class="text-sm text-slate-800">${formatMarkdownText(q.question)}</div>` : `<div class="text-xs text-slate-500">Mã câu: ${a.q_id}</div>`}
+            ${a.error_note ? `<div class="text-xs bg-amber-50 text-amber-900 p-2 rounded-lg border border-amber-200">📝 Ghi chú lỗi: ${a.error_note}</div>` : ''}
+            ${q ? `
+              <details class="text-xs bg-emerald-50 rounded-lg p-2.5 border border-emerald-200">
+                <summary class="font-bold text-emerald-900 cursor-pointer">🔄 Lật Flashcard / Xem Markscheme chuẩn</summary>
+                <div class="mt-2 space-y-1 text-slate-800">${(q.markscheme || []).map(m => `<div>• ${formatMarkdownText(m)}</div>`).join("")}</div>
+              </details>` : ''}
+          </div>`;
+      }).join("");
+      renderMath(box);
+    }
+
+    function toggleIaTokDone(checked) {
+      const u = getUserObj();
+      const key = `W${selWeek}D${selDay}`;
+      u.ia_tok_done = (u.ia_tok_done || []).filter(x => x !== key);
+      if (checked) u.ia_tok_done.push(key);
+      saveLocalDB();
+      callGasApi("upsert_user", u);
+    }
+
+    // =========================================================================
+    // 10. PARENT DASHBOARD (PIN SERVER VERIFY, 112-SUBUNIT HEATMAP, IMPORT)
+    // =========================================================================
+    function requestParentMode() {
+      if (parentAuthorized) { openParentDashboard(); return; }
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinErrorMsg").classList.add("hidden");
+      document.getElementById("pinModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("pinInput").focus(), 100);
+    }
+
+    async function submitParentPin() {
+      const pin = document.getElementById("pinInput").value.trim();
+      const errEl = document.getElementById("pinErrorMsg");
+      let valid = false;
+
+      if (CONFIG.GAS_API_URL) {
+        const res = await callGasApi("verify_pin", null, { pin });
+        valid = !!(res && res.ok && res.valid);
+      } else {
+        valid = (pin === CONFIG.LOCAL_DEMO_PIN);
+      }
+
+      if (valid) {
+        parentAuthorized = true;
+        closeModal("pinModal");
+        openParentDashboard();
+      } else {
+        errEl.textContent = "❌ Mã PIN không đúng. Vui lòng thử lại.";
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    function openParentDashboard() {
+      document.getElementById("topBar").classList.remove("hidden");
+      hideAllScreens();
+      document.getElementById("parentScreen").classList.remove("hidden");
+      const sel = document.getElementById("parentUserSelect");
+      sel.innerHTML = DB.users.map(u => `<option value="${u.user_name}" ${u.user_name === (currentUser || "Đan Lê") ? 'selected' : ''}>${u.user_name}</option>`).join("");
+      if (DB.db_url) {
+        const link = document.getElementById("openSheetsLink");
+        link.href = DB.db_url;
+        link.classList.remove("hidden");
+      }
+      renderParentDashboard();
+    }
+
+    function exitParentMode() {
+      if (!currentUser) { switchUser(); return; }
+      backToStudent();
+    }
+
+    function computeSubunitStats(studentName, weekFilter) {
+      const stats = {}; // code -> { got, max, count }
+      const atts = DB.attempts.filter(a =>
+        String(a.user_name).trim().toLowerCase() === studentName.trim().toLowerCase() &&
+        (!weekFilter || Number(a.week) === weekFilter)
+      );
+      atts.forEach(a => {
+        // VÁ LỖI: Tự động tách mã ghép (VD: "A1.1 + B1.1") để cộng điểm cho cả 2 subunit
+        const codes = splitSubunits(a.subunit);
+        codes.forEach(code => {
+          if (!stats[code]) stats[code] = { got: 0, max: 0, count: 0 };
+          stats[code].got += Number(a.score || 0);
+          stats[code].max += Number(a.max_marks || 1);
+          stats[code].count += 1;
+        });
+      });
+      return stats;
+    }
+
+    function setHeatmapTab(subj) { heatmapTab = subj; renderParentDashboard(); }
+
+    function renderParentDashboard() {
+      const student = document.getElementById("parentUserSelect").value || "Đan Lê";
+      document.getElementById("parentStudentName").textContent = student;
+      document.getElementById("bankTotalCount").textContent = DB.questions.length;
+
+      const atts = DB.attempts.filter(a => String(a.user_name).trim().toLowerCase() === student.trim().toLowerCase());
+      const logs = DB.logs.filter(l => String(l.user_name).trim().toLowerCase() === student.trim().toLowerCase());
+      const mocks = DB.mocks.filter(m => String(m.user_name).trim().toLowerCase() === student.trim().toLowerCase());
+
+      const totalGot = atts.reduce((s, x) => s + Number(x.score || 0), 0);
+      const totalMax = atts.reduce((s, x) => s + Number(x.max_marks || 0), 0);
+      const avgPct = totalMax ? Math.round((totalGot / totalMax) * 100) : 0;
+      const totalMins = Math.round(atts.reduce((s, x) => s + Number(x.time_spent_sec || 0), 0) / 60);
+
+      // KPIs
+      document.getElementById("parentKpis").innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-xs text-slate-500">Tổng câu đã làm</div><div class="text-2xl font-bold text-slate-900 mt-1">${atts.length}</div></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-xs text-slate-500">Tỷ lệ đúng trung bình</div><div class="text-2xl font-bold ${avgPct >= 70 ? 'text-emerald-600' : 'text-amber-600'} mt-1">${avgPct}%</div></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-xs text-slate-500">Thời gian làm bài ghi nhận</div><div class="text-2xl font-bold text-indigo-600 mt-1">${totalMins} phút</div></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="text-xs text-slate-500">Lượt truy cập hệ thống</div><div class="text-2xl font-bold text-slate-900 mt-1">${logs.length}</div></div>`;
+
+      // Top 3 Weak Subunits (W1 vs W2)
+      const statsAll = computeSubunitStats(student, null);
+      const statsW1 = computeSubunitStats(student, 1);
+      const statsW2 = computeSubunitStats(student, 2);
+
+      document.getElementById("parentWeakGrid").innerHTML = ["Biology", "Chemistry", "Math"].map(subj => {
+        const list = SUBUNITS[subj]
+          .filter(code => statsAll[code] && statsAll[code].max > 0)
+          .map(code => ({
+            code,
+            pct: Math.round((statsAll[code].got / statsAll[code].max) * 100),
+            w1: statsW1[code] ? Math.round((statsW1[code].got / statsW1[code].max) * 100) + "%" : "—",
+            w2: statsW2[code] ? Math.round((statsW2[code].got / statsW2[code].max) * 100) + "%" : "—"
+          }))
+          .sort((a, b) => a.pct - b.pct)
+          .slice(0, 3);
+
+        return `
+          <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50">
+            <div class="font-bold text-xs text-slate-800 mb-2">${subj} — Top 3 yếu nhất</div>
+            ${list.length ? list.map(x => `
+              <div class="flex items-center justify-between text-xs py-1 border-b border-slate-200/70 last:border-0">
+                <span class="font-mono font-bold text-rose-700">${x.code}</span>
+                <span class="text-slate-500">W1: <strong>${x.w1}</strong> → W2: <strong>${x.w2}</strong></span>
+                <span class="font-bold ${x.pct >= 70 ? 'text-emerald-700' : 'text-rose-700'}">${x.pct}%</span>
+              </div>`).join("") : `<div class="text-xs text-slate-400 italic">Chưa có dữ liệu làm bài</div>`}
+          </div>`;
+      }).join("");
+
+      // Heatmap
+      [["Biology", "hmTabBio"], ["Chemistry", "hmTabChem"], ["Math", "hmTabMath"]].forEach(([s, id]) => {
+        document.getElementById(id).className = s === heatmapTab
+          ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white"
+          : "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600";
+      });
+
+      document.getElementById("heatmapGrid").innerHTML = SUBUNITS[heatmapTab].map(code => {
+        const st = statsAll[code];
+        let cls = "bg-slate-100 text-slate-500 border-slate-200";
+        let pctTxt = "—";
+        if (st && st.max > 0) {
+          const pct = Math.round((st.got / st.max) * 100);
+          pctTxt = pct + "%";
+          cls = pct >= 70 ? "bg-emerald-100 text-emerald-900 border-emerald-300" : pct >= 50 ? "bg-amber-100 text-amber-900 border-amber-300" : "bg-rose-100 text-rose-900 border-rose-300";
+        }
+        return `<div class="heatmap-cell rounded-lg border p-2 text-center ${cls}" title="${code}: ${pctTxt}"><div class="text-[11px] font-mono font-bold">${code}</div><div class="text-[10px]">${pctTxt}</div></div>`;
+      }).join("");
+
+      // Error stats
+      const errCounts = { Knowledge: 0, Keyword: 0, Careless: 0 };
+      atts.forEach(a => { if (a.error_type && errCounts[a.error_type] !== undefined) errCounts[a.error_type]++; });
+      const totalErr = errCounts.Knowledge + errCounts.Keyword + errCounts.Careless;
+      document.getElementById("parentErrorStats").innerHTML = [
+        ["Knowledge", "Hổng kiến thức subunit", "bg-rose-500"],
+        ["Keyword", "Thiếu từ khóa Markscheme / Command Term", "bg-amber-500"],
+        ["Careless", "Lỗi vặt (đơn vị, s.f., đọc sai đề)", "bg-sky-500"]
+      ].map(([k, lbl, bar]) => {
+        const pct = totalErr ? Math.round((errCounts[k] / totalErr) * 100) : 0;
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1"><span>${lbl}</span><strong>${errCounts[k]} lỗi (${pct}%)</strong></div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="${bar} h-full" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join("");
+
+      // Mocks list
+      document.getElementById("parentMocksList").innerHTML = mocks.length
+        ? mocks.map(m => `<div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 flex justify-between items-center"><div><div class="font-bold text-purple-900">${m.exam_name}</div><div class="text-slate-600">${m.notes || 'Không có ghi chú'}</div></div><div class="text-right"><div class="font-bold text-purple-900">${m.raw_score}/${m.max_score}</div><div class="text-[11px] text-purple-700">IB Grade ${m.ib_grade}</div></div></div>`).join("")
+        : `<div class="text-slate-400 italic">Chưa ghi nhận kết quả đề thi thử Thứ Bảy.</div>`;
+
+      // Logs table
+      document.getElementById("parentLogsBody").innerHTML = logs.slice(0, 50).map(l => `
+        <tr>
+          <td class="p-2 whitespace-nowrap text-slate-500">${new Date(l.timestamp).toLocaleString("vi-VN")}</td>
+          <td class="p-2 font-semibold">${l.user_name}</td>
+          <td class="p-2"><span class="px-2 py-0.5 rounded bg-slate-100 font-mono text-[11px]">${l.event_type}</span></td>
+          <td class="p-2 text-slate-700">${l.detail}</td>
+          <td class="p-2 text-slate-500">${l.device || ''}</td>
+        </tr>`).join("") || `<tr><td colspan="5" class="p-4 text-center text-slate-400">Chưa có lịch sử truy cập.</td></tr>`;
+    }
+
+    function lockTop3WeakSubunits() {
+      const student = document.getElementById("parentUserSelect").value || "Đan Lê";
+      const statsW1 = computeSubunitStats(student, null);
+      const u = getUserObj(student);
+      const pick3 = (subj) => SUBUNITS[subj]
+        .filter(c => statsW1[c] && statsW1[c].max > 0)
+        .sort((a, b) => (statsW1[a].got / statsW1[a].max) - (statsW1[b].got / statsW1[b].max))
+        .slice(0, 3);
+      u.weak_bio = pick3("Biology");
+      u.weak_chem = pick3("Chemistry");
+      u.weak_math = pick3("Math");
+      saveLocalDB();
+      callGasApi("upsert_user", u);
+      alert(`✅ Đã chốt Top 3 subunit yếu cho ${student}:\n- Bio: ${u.weak_bio.join(', ') || 'Chưa có'}\n- Chem: ${u.weak_chem.join(', ') || 'Chưa có'}\n- Math: ${u.weak_math.join(', ') || 'Chưa có'}`);
+    }
+
+    function exportThreeWeekReport() {
+      const student = document.getElementById("parentUserSelect").value || "Đan Lê";
+      const u = getUserObj(student);
+      const mocks = DB.mocks.filter(m => m.user_name === student);
+      const statsAll = computeSubunitStats(student, null);
+      const weakStill = ["Biology", "Chemistry", "Math"].map(subj => {
+        const w = SUBUNITS[subj].filter(c => statsAll[c] && (statsAll[c].got / statsAll[c].max) < 0.7).map(c => `${c} (${Math.round(statsAll[c].got / statsAll[c].max * 100)}%)`);
+        return `- **${subj}:** ${w.join(", ") || "Đạt ≥ 70% tất cả subunit đã làm"}`;
+      }).join("\n");
+
+      const md = `# Báo cáo Tổng kết 3 Tuần IBDP Sprint — ${student}\nNgày xuất: ${new Date().toLocaleDateString("vi-VN")}\n\n## 1. Kết quả 3 Đề thi thử Thứ Bảy\n${mocks.length ? mocks.map(m => `- ${m.exam_name}: **${m.raw_score}/${m.max_score}** (IB Grade ${m.ib_grade}) — ${m.notes}`).join("\n") : "- Chưa cập nhật"}\n\n## 2. Các Subunit dưới 70% cần tiếp tục ôn trong term mới\n${weakStill}\n\n## 3. Top 3 Subunit yếu đã theo dõi\n- Biology: ${u.weak_bio.join(", ") || "N/A"}\n- Chemistry: ${u.weak_chem.join(", ") || "N/A"}\n- Math: ${u.weak_math.join(", ") || "N/A"}\n`;
+
+      const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `IBDP_BaoCao_3Tuan_${student.replace(/\s+/g, "_")}.md`;
+      a.click();
+    }
+
+    // JSON Import
+    function handleJsonFileUpload(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById("jsonImportInput").value = e.target.result;
+        previewJsonImport();
+      };
+      reader.readAsText(file, "UTF-8");
+    }
+
+    function previewJsonImport() {
+      const box = document.getElementById("jsonPreviewBox");
+      try {
+        const arr = JSON.parse(document.getElementById("jsonImportInput").value);
+        if (!Array.isArray(arr)) throw new Error("Dữ liệu phải là mảng JSON [...]");
+        const counts = { Math: 0, Biology: 0, Chemistry: 0, Other: 0 };
+        arr.forEach(q => { counts[q.subject] !== undefined ? counts[q.subject]++ : counts.Other++; });
+        box.innerHTML = `✅ Hợp lệ: <strong>${arr.length} câu hỏi</strong> — Math: <strong>${counts.Math}</strong> | Biology: <strong>${counts.Biology}</strong> | Chemistry: <strong>${counts.Chemistry}</strong>`;
+        box.classList.remove("hidden");
+      } catch (err) {
+        box.innerHTML = `<span class="text-rose-600 font-bold">❌ Lỗi JSON: ${err.message}</span>`;
+        box.classList.remove("hidden");
+      }
+    }
+
+    async function executeJsonImport() {
+      let arr;
+      try {
+        arr = JSON.parse(document.getElementById("jsonImportInput").value);
+        if (!Array.isArray(arr) || !arr.length) throw new Error("Mảng rỗng");
+      } catch (err) {
+        return alert("❌ JSON không hợp lệ: " + err.message);
+      }
+
+      // Upsert locally
+      const map = new Map(DB.questions.map(q => [q.q_id, q]));
+      arr.forEach(q => { if (q.q_id) map.set(q.q_id, q); });
+      DB.questions = Array.from(map.values());
+      saveLocalDB();
+
+      const res = await callGasApi("import_questions", arr);
+      if (res && res.ok) {
+        alert(`✅ Đã nạp thành công ${arr.length} câu hỏi lên Google Sheets (Thêm mới: ${res.inserted}, Cập nhật: ${res.updated})!`);
+      } else {
+        alert(`✅ Đã nạp ${arr.length} câu hỏi vào trình duyệt (Local). Khi gắn link Apps Script, bấm nạp lại để đẩy lên Google Sheets.`);
+      }
+      renderParentDashboard();
+    }
+
+    // =========================================================================
+    // 11. MODALS: LIGHTBOX & QUICK REFERENCE BOOKLETS
+    // =========================================================================
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+    function setZoom(scale) { document.getElementById("lightboxContent").style.transform = `scale(${scale})`; }
+
+    function openLightboxSvg(qid, which) {
+      const q = examSession.questions.find(x => x.q_id === qid);
+      if (!q) return;
+      const box = document.getElementById("lightboxContent");
+      box.innerHTML = which === "ms" ? q.markscheme_svg : q.image_svg;
+      box.style.transform = "scale(1)";
+      document.getElementById("lightboxModal").classList.remove("hidden");
+    }
+
+    function openLightboxImg(src) {
+      const box = document.getElementById("lightboxContent");
+      box.innerHTML = `<img src="${src}" class="max-h-[75vh] w-auto rounded" />`;
+      box.style.transform = "scale(1)";
+      document.getElementById("lightboxModal").classList.remove("hidden");
+    }
+
+    function openBookletModal(subj) {
+      const title = document.getElementById("bookletTitle");
+      const body = document.getElementById("bookletBody");
+      if (subj === "Math") {
+        title.textContent = "📐 IB Math AA SL — Quick Formula Booklet";
+        body.innerHTML = `
+          <div><h4 class="font-bold text-indigo-700 mb-1">Topic 1: Number & Algebra</h4>
+          <p>• Arithmetic: $u_n = u_1 + (n-1)d$, $\\quad S_n = \\frac{n}{2}(2u_1 + (n-1)d)$</p>
+          <p>• Geometric: $u_n = u_1 r^{n-1}$, $\\quad S_n = \\frac{u_1(r^n - 1)}{r - 1}$, $\\quad S_\\infty = \\frac{u_1}{1 - r}$ ($|r|<1$)</p>
+          <p>• Binomial: $(a+b)^n = \\sum_{r=0}^n \\binom{n}{r} a^{n-r}b^r$</p></div>
+          <div><h4 class="font-bold text-indigo-700 mb-1">Topic 3: Geometry & Trigonometry</h4>
+          <p>• Cosine Rule: $c^2 = a^2 + b^2 - 2ab\\cos C$ $\\quad$ • Sine Rule: $\\frac{a}{\\sin A} = \\frac{b}{\\sin B} = \\frac{c}{\\sin C}$</p>
+          <p>• Area of triangle: $A = \\frac{1}{2}ab\\sin C$ $\\quad$ • Cone: $V = \\frac{1}{3}\\pi r^2 h$, $A_{\\text{curved}} = \\pi r l$</p></div>
+          <div><h4 class="font-bold text-indigo-700 mb-1">Topic 4: Probability & Statistics</h4>
+          <p>• $P(A \\cup B) = P(A) + P(B) - P(A \\cap B)$ $\\quad$ • $P(A \\mid B) = \\frac{P(A \\cap B)}{P(B)}$</p>
+          <p>• Independent events: $P(A \\cap B) = P(A)P(B)$</p></div>
+          <div><h4 class="font-bold text-indigo-700 mb-1">Topic 5: Calculus</h4>
+          <p>• $\\frac{d}{dx}(x^n) = nx^{n-1}$, $\\quad \\frac{d}{dx}(e^x) = e^x$, $\\quad \\frac{d}{dx}(\\ln x) = \\frac{1}{x}$</p>
+          <p>• Product rule: $(uv)' = u'v + uv'$ $\\quad$ • Quotient rule: $\\left(\\frac{u}{v}\\right)' = \\frac{u'v - uv'}{v^2}$</p></div>`;
+      } else {
+        title.textContent = "🧪 IB Chemistry SL (2025) — Quick Data Booklet";
+        body.innerHTML = `
+          <div><h4 class="font-bold text-orange-700 mb-1">Fundamental Constants & Formulas</h4>
+          <p>• Avogadro's constant: $N_A = 6.02 \\times 10^{23}\\text{ mol}^{-1}$ $\\quad$ • Gas constant: $R = 8.31\\text{ J K}^{-1}\\text{ mol}^{-1}$</p>
+          <p>• Ideal gas: $PV = nRT$ $\\quad$ • Calorimetry: $q = mc\\Delta T$ ($c_{\\text{H}_2\\text{O}} = 4.18\\text{ J g}^{-1}\\text{ K}^{-1}$)</p>
+          <p>• $\\text{pH} = -\\log_{10}[\\text{H}^+]$, $\\quad K_w = [\\text{H}^+][\\text{OH}^-] = 1.00 \\times 10^{-14}$ at $298\\text{ K}$</p></div>
+          <div><h4 class="font-bold text-orange-700 mb-1">Common Relative Atomic Masses ($A_r$)</h4>
+          <p>$\\text{H}=1.01,\\ \\text{C}=12.01,\\ \\text{N}=14.01,\\ \\text{O}=16.00,\\ \\text{Na}=22.99,\\ \\text{Mg}=24.31,\\ \\text{Al}=26.98,\\ \\text{S}=32.07,\\ \\text{Cl}=35.45,\\ \\text{K}=39.10,\\ \\text{Ca}=40.08$</p></div>
+          <div><h4 class="font-bold text-orange-700 mb-1">Atom Economy & Yield</h4>
+          <p>• $\\%\\text{ Atom Economy} = \\frac{\\text{Molar mass of desired product}}{\\text{Total molar mass of all reactants}} \\times 100$</p>
+          <p>• $\\%\\text{ Yield} = \\frac{\\text{Experimental yield}}{\\text{Theoretical yield}} \\times 100$</p></div>`;
+      }
+      document.getElementById("bookletModal").classList.remove("hidden");
+      renderMath(body);
+    }
+
+    // =========================================================================
+    // 12. BOOTSTRAP
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", async () => {
+      loadLocalDB();
+      renderQuickUsers();
+      setSyncBadge(CONFIG.GAS_API_URL ? "syncing" : "local");
+
+      const params = new URLSearchParams(window.location.search);
+      const savedUser = localStorage.getItem(USER_KEY);
+
+      if (CONFIG.GAS_API_URL) {
+        await syncFromServer(false);
+      }
+
+      if (params.get("mode") === "parent") {
+        requestParentMode();
+      } else if (savedUser) {
+        loginAs(savedUser);
+      }
+    });
+  </script>
+</body>
+
+</html>
