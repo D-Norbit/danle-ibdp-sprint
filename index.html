@@ -2563,7 +2563,7 @@
       const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `IBDP_3Week_Report_${student.replace(/\s+/g, "_")}.md`;
+      a.download = `IBDP_3Week_Report_${student.replace(/\\s+/g, "_")}.md`;
       a.click();
     }
 
@@ -2654,16 +2654,16 @@
             heading: "Prior Learning — Area, Volume & Coordinate Geometry",
             rows: [
               ["Prior", "Area of a parallelogram", "$A = bh$"],
-              ["Prior", "Area of a triangle", "$A = \dfrac{1}{2}bh$"],
-              ["Prior", "Area of a trapezoid", "$A = \dfrac{1}{2}(a + b)h$"],
-              ["Prior", "Area of a circle", "$A = \pi r^2$"],
-              ["Prior", "Circumference of a circle", "$C = 2\pi r$"],
+              ["Prior", "Area of a triangle", "$A = \\dfrac{1}{2}bh$"],
+              ["Prior", "Area of a trapezoid", "$A = \\dfrac{1}{2}(a + b)h$"],
+              ["Prior", "Area of a circle", "$A = \\pi r^2$"],
+              ["Prior", "Circumference of a circle", "$C = 2\\pi r$"],
               ["Prior", "Volume of a cuboid (rectangular prism)", "$V = lwh$"],
-              ["Prior", "Volume of a cylinder", "$V = \pi r^2 h$"],
+              ["Prior", "Volume of a cylinder", "$V = \\pi r^2 h$"],
               ["Prior", "Volume of a prism ($A$ = cross-sectional area)", "$V = Ah$"],
-              ["Prior", "Area of the curved surface of a cylinder", "$A = 2\pi r h$"],
-              ["Prior", "Distance between two points $(x_1, y_1)$ and $(x_2, y_2)$", "$d = \sqrt{(x_1 - x_2)^2 + (y_1 - y_2)^2}$"],
-              ["Prior", "Coordinates of the midpoint of a line segment", "$\left(\dfrac{x_1 + x_2}{2},\ \dfrac{y_1 + y_2}{2}\right)$"]
+              ["Prior", "Area of the curved surface of a cylinder", "$A = 2\\pi r h$"],
+              ["Prior", "Distance between two points $(x_1, y_1)$ and $(x_2, y_2)$", "$d = \\sqrt{(x_1 - x_2)^2 + (y_1 - y_2)^2}$"],
+              ["Prior", "Coordinates of the midpoint of a line segment", "$\\left(\\dfrac{x_1 + x_2}{2},\\ \\dfrac{y_1 + y_2}{2}\right)$"]
             ]
           },
           {
@@ -2672,19 +2672,19 @@
             heading: "Topic 1 — Number and Algebra",
             rows: [
               ["SL 1.2", "The $n$th term of an arithmetic sequence", "$u_n = u_1 + (n - 1)d$"],
-              ["SL 1.2", "The sum of $n$ terms of an arithmetic sequence", "$S_n = \dfrac{n}{2}\big(2u_1 + (n - 1)d\big)$"],
-              ["SL 1.2", "The sum of $n$ terms of an arithmetic sequence (first & last terms)", "$S_n = \dfrac{n}{2}(u_1 + u_n)$"],
+              ["SL 1.2", "The sum of $n$ terms of an arithmetic sequence", "$S_n = \\dfrac{n}{2}\big(2u_1 + (n - 1)d\big)$"],
+              ["SL 1.2", "The sum of $n$ terms of an arithmetic sequence (first & last terms)", "$S_n = \\dfrac{n}{2}(u_1 + u_n)$"],
               ["SL 1.3", "The $n$th term of a geometric sequence", "$u_n = u_1 r^{n-1}$"],
-              ["SL 1.3", "The sum of $n$ terms of a finite geometric sequence", "$S_n = \dfrac{u_1(r^n - 1)}{r - 1} = \dfrac{u_1(1 - r^n)}{1 - r}, \quad r \neq 1$"],
-              ["SL 1.4", "Compound interest (future value $FV$)", "$FV = PV \times \left(1 + \dfrac{r}{100k}\right)^{kn}$"],
-              ["SL 1.5", "Exponents and logarithms (equivalence)", "$a^x = b \iff x = \log_a b \quad (a > 0,\ b > 0,\ a \neq 1)$"],
-              ["SL 1.7", "Laws of logarithms — Product rule", "$\log_a(xy) = \log_a x + \log_a y$"],
-              ["SL 1.7", "Laws of logarithms — Quotient rule", "$\log_a\left(\dfrac{x}{y}\right) = \log_a x - \log_a y$"],
-              ["SL 1.7", "Laws of logarithms — Power rule", "$\log_a(x^m) = m\log_a x$"],
-              ["SL 1.7", "Laws of logarithms — Change of base", "$\log_a x = \dfrac{\log_b x}{\log_b a}$"],
-              ["SL 1.8", "The sum of an infinite geometric sequence ($|r| < 1$)", "$S_\infty = \dfrac{u_1}{1 - r}, \quad |r| < 1$"],
-              ["SL 1.9", "Binomial theorem ($n \in \mathbb{N}$)", "$(a + b)^n = a^n + \binom{n}{1}a^{n-1}b + \dots + \binom{n}{r}a^{n-r}b^r + \dots + b^n$"],
-              ["SL 1.9", "Binomial coefficient $\binom{n}{r}$", "$\binom{n}{r} = \dfrac{n!}{r!(n - r)!}$"]
+              ["SL 1.3", "The sum of $n$ terms of a finite geometric sequence", "$S_n = \\dfrac{u_1(r^n - 1)}{r - 1} = \\dfrac{u_1(1 - r^n)}{1 - r}, \\quad r \neq 1$"],
+              ["SL 1.4", "Compound interest (future value $FV$)", "$FV = PV \times \\left(1 + \\dfrac{r}{100k}\right)^{kn}$"],
+              ["SL 1.5", "Exponents and logarithms (equivalence)", "$a^x = b \\iff x = \\log_a b \\quad (a > 0,\\ b > 0,\\ a \neq 1)$"],
+              ["SL 1.7", "Laws of logarithms — Product rule", "$\\log_a(xy) = \\log_a x + \\log_a y$"],
+              ["SL 1.7", "Laws of logarithms — Quotient rule", "$\\log_a\\left(\\dfrac{x}{y}\right) = \\log_a x - \\log_a y$"],
+              ["SL 1.7", "Laws of logarithms — Power rule", "$\\log_a(x^m) = m\\log_a x$"],
+              ["SL 1.7", "Laws of logarithms — Change of base", "$\\log_a x = \\dfrac{\\log_b x}{\\log_b a}$"],
+              ["SL 1.8", "The sum of an infinite geometric sequence ($|r| < 1$)", "$S_\\infty = \\dfrac{u_1}{1 - r}, \\quad |r| < 1$"],
+              ["SL 1.9", "Binomial theorem ($n \\in \\mathbb{N}$)", "$(a + b)^n = a^n + \binom{n}{1}a^{n-1}b + \\dots + \binom{n}{r}a^{n-r}b^r + \\dots + b^n$"],
+              ["SL 1.9", "Binomial coefficient $\binom{n}{r}$", "$\binom{n}{r} = \\dfrac{n!}{r!(n - r)!}$"]
             ]
           },
           {
@@ -2695,12 +2695,12 @@
               ["SL 2.1", "Equation of a straight line (gradient-intercept form)", "$y = mx + c$"],
               ["SL 2.1", "Equation of a straight line (general form)", "$ax + by + d = 0$"],
               ["SL 2.1", "Equation of a straight line (point-gradient form)", "$y - y_1 = m(x - x_1)$"],
-              ["SL 2.1", "Gradient formula between $(x_1, y_1)$ and $(x_2, y_2)$", "$m = \dfrac{y_2 - y_1}{x_2 - x_1}$"],
-              ["SL 2.6", "Axis of symmetry of quadratic graph $f(x) = ax^2 + bx + c$", "$x = -\dfrac{b}{2a}$"],
-              ["SL 2.7", "Solutions of a quadratic equation $ax^2 + bx + c = 0$ ($a \neq 0$)", "$x = \dfrac{-b \pm \sqrt{b^2 - 4ac}}{2a}$"],
-              ["SL 2.7", "Discriminant of a quadratic equation", "$\Delta = b^2 - 4ac$"],
-              ["SL 2.9", "Exponential base conversion to $e$", "$a^x = e^{x\ln a}$"],
-              ["SL 2.9", "Inverse relationship between $\log_a$ and $a^x$", "$\log_a(a^x) = x = a^{\log_a x} \quad (a > 0,\ x > 0,\ a \neq 1)$"]
+              ["SL 2.1", "Gradient formula between $(x_1, y_1)$ and $(x_2, y_2)$", "$m = \\dfrac{y_2 - y_1}{x_2 - x_1}$"],
+              ["SL 2.6", "Axis of symmetry of quadratic graph $f(x) = ax^2 + bx + c$", "$x = -\\dfrac{b}{2a}$"],
+              ["SL 2.7", "Solutions of a quadratic equation $ax^2 + bx + c = 0$ ($a \neq 0$)", "$x = \\dfrac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$"],
+              ["SL 2.7", "Discriminant of a quadratic equation", "$\\Delta = b^2 - 4ac$"],
+              ["SL 2.9", "Exponential base conversion to $e$", "$a^x = e^{x\\ln a}$"],
+              ["SL 2.9", "Inverse relationship between $\\log_a$ and $a^x$", "$\\log_a(a^x) = x = a^{\\log_a x} \\quad (a > 0,\\ x > 0,\\ a \neq 1)$"]
             ]
           },
           {
@@ -2708,23 +2708,23 @@
             nav: "Topic 3: Geometry & Trig",
             heading: "Topic 3 — Geometry and Trigonometry",
             rows: [
-              ["SL 3.1", "Distance between two points $(x_1, y_1, z_1)$ and $(x_2, y_2, z_2)$ in 3D", "$d = \sqrt{(x_1 - x_2)^2 + (y_1 - y_2)^2 + (z_1 - z_2)^2}$"],
-              ["SL 3.1", "Coordinates of the midpoint of a line segment in 3D", "$\left(\dfrac{x_1 + x_2}{2},\ \dfrac{y_1 + y_2}{2},\ \dfrac{z_1 + z_2}{2}\right)$"],
-              ["SL 3.1", "Volume of a right-pyramid ($A$ = base area)", "$V = \dfrac{1}{3}Ah$"],
-              ["SL 3.1", "Volume of a right cone", "$V = \dfrac{1}{3}\pi r^2 h$"],
-              ["SL 3.1", "Area of the curved surface of a cone ($l$ = slant height)", "$A = \pi r l$"],
-              ["SL 3.1", "Volume of a sphere", "$V = \dfrac{4}{3}\pi r^3$"],
-              ["SL 3.1", "Surface area of a sphere", "$A = 4\pi r^2$"],
-              ["SL 3.2", "Sine rule", "$\dfrac{a}{\sin A} = \dfrac{b}{\sin B} = \dfrac{c}{\sin C}$"],
-              ["SL 3.2", "Cosine rule (finding unknown side $c$)", "$c^2 = a^2 + b^2 - 2ab\cos C$"],
-              ["SL 3.2", "Cosine rule (finding unknown angle $C$)", "$\cos C = \dfrac{a^2 + b^2 - c^2}{2ab}$"],
-              ["SL 3.2", "Area of a triangle", "$A = \dfrac{1}{2}ab\sin C$"],
+              ["SL 3.1", "Distance between two points $(x_1, y_1, z_1)$ and $(x_2, y_2, z_2)$ in 3D", "$d = \\sqrt{(x_1 - x_2)^2 + (y_1 - y_2)^2 + (z_1 - z_2)^2}$"],
+              ["SL 3.1", "Coordinates of the midpoint of a line segment in 3D", "$\\left(\\dfrac{x_1 + x_2}{2},\\ \\dfrac{y_1 + y_2}{2},\\ \\dfrac{z_1 + z_2}{2}\right)$"],
+              ["SL 3.1", "Volume of a right-pyramid ($A$ = base area)", "$V = \\dfrac{1}{3}Ah$"],
+              ["SL 3.1", "Volume of a right cone", "$V = \\dfrac{1}{3}\\pi r^2 h$"],
+              ["SL 3.1", "Area of the curved surface of a cone ($l$ = slant height)", "$A = \\pi r l$"],
+              ["SL 3.1", "Volume of a sphere", "$V = \\dfrac{4}{3}\\pi r^3$"],
+              ["SL 3.1", "Surface area of a sphere", "$A = 4\\pi r^2$"],
+              ["SL 3.2", "Sine rule", "$\\dfrac{a}{\\sin A} = \\dfrac{b}{\\sin B} = \\dfrac{c}{\\sin C}$"],
+              ["SL 3.2", "Cosine rule (finding unknown side $c$)", "$c^2 = a^2 + b^2 - 2ab\\cos C$"],
+              ["SL 3.2", "Cosine rule (finding unknown angle $C$)", "$\\cos C = \\dfrac{a^2 + b^2 - c^2}{2ab}$"],
+              ["SL 3.2", "Area of a triangle", "$A = \\dfrac{1}{2}ab\\sin C$"],
               ["SL 3.4", "Length of a circular arc ($\theta$ in radians)", "$l = r\theta$"],
-              ["SL 3.4", "Area of a circular sector ($\theta$ in radians)", "$A = \dfrac{1}{2}r^2\theta$"],
-              ["SL 3.5", "Tangent trigonometric identity", "$\tan\theta = \dfrac{\sin\theta}{\cos\theta}$"],
-              ["SL 3.6", "Pythagorean trigonometric identity", "$\cos^2\theta + \sin^2\theta = 1$"],
-              ["SL 3.6", "Double angle identity for $\sin 2\theta$", "$\sin 2\theta = 2\sin\theta\cos\theta$"],
-              ["SL 3.6", "Double angle identities for $\cos 2\theta$", "$\cos 2\theta = \cos^2\theta - \sin^2\theta = 2\cos^2\theta - 1 = 1 - 2\sin^2\theta$"]
+              ["SL 3.4", "Area of a circular sector ($\theta$ in radians)", "$A = \\dfrac{1}{2}r^2\theta$"],
+              ["SL 3.5", "Tangent trigonometric identity", "$\tan\theta = \\dfrac{\\sin\theta}{\\cos\theta}$"],
+              ["SL 3.6", "Pythagorean trigonometric identity", "$\\cos^2\theta + \\sin^2\theta = 1$"],
+              ["SL 3.6", "Double angle identity for $\\sin 2\theta$", "$\\sin 2\theta = 2\\sin\theta\\cos\theta$"],
+              ["SL 3.6", "Double angle identities for $\\cos 2\theta$", "$\\cos 2\theta = \\cos^2\theta - \\sin^2\theta = 2\\cos^2\theta - 1 = 1 - 2\\sin^2\theta$"]
             ]
           },
           {
@@ -2733,8 +2733,8 @@
             heading: "Topic 4 — Statistics and Probability",
             rows: [
               ["SL 4.2", "Interquartile range (IQR)", "$\text{IQR} = Q_3 - Q_1$"],
-              ["SL 4.3", "Mean $\bar{x}$ of a set of grouped/frequency data", "$\bar{x} = \dfrac{\sum_{i=1}^k f_i x_i}{n}, \quad n = \sum_{i=1}^k f_i$"],
-              ["SL 4.5", "Probability of an event $A$", "$P(A) = \dfrac{n(A)}{n(U)}$"],
+              ["SL 4.3", "Mean $\bar{x}$ of a set of grouped/frequency data", "$\bar{x} = \\dfrac{\\sum_{i=1}^k f_i x_i}{n}, \\quad n = \\sum_{i=1}^k f_i$"],
+              ["SL 4.5", "Probability of an event $A$", "$P(A) = \\dfrac{n(A)}{n(U)}$"],
               ["SL 4.5", "Complementary events", "$P(A) + P(A') = 1$"],
               ["SL 4.6", "Combined events (addition rule)", "$P(A \cup B) = P(A) + P(B) - P(A \cap B)$"],
               ["SL 4.6", "Mutually exclusive events", "$P(A \cup B) = P(A) + P(B)$"],
@@ -2752,20 +2752,20 @@
             heading: "Topic 5 — Calculus",
             rows: [
               ["SL 5.3", "Derivative of $x^n$", "$f(x) = x^n \implies f'(x) = nx^{n-1}$"],
-              ["SL 5.6", "Derivative of $\sin x$", "$f(x) = \sin x \implies f'(x) = \cos x$"],
-              ["SL 5.6", "Derivative of $\cos x$", "$f(x) = \cos x \implies f'(x) = -\sin x$"],
-              ["SL 5.6", "Derivative of $e^x$", "$f(x) = e^x \implies f'(x) = e^x$"],
-              ["SL 5.6", "Derivative of $\ln x$", "$f(x) = \ln x \implies f'(x) = \dfrac{1}{x}$"],
-              ["SL 5.6", "Chain rule", "$y = g(u),\ u = f(x) \implies \dfrac{dy}{dx} = \dfrac{dy}{du} \times \dfrac{du}{dx}$"],
-              ["SL 5.6", "Product rule", "$y = uv \implies \dfrac{dy}{dx} = u\dfrac{dv}{dx} + v\dfrac{du}{dx}$"],
-              ["SL 5.6", "Quotient rule", "$y = \dfrac{u}{v} \implies \dfrac{dy}{dx} = \dfrac{v\dfrac{du}{dx} - u\dfrac{dv}{dx}}{v^2}$"],
-              ["SL 5.5", "Standard integral of $x^n$ ($n \neq -1$)", "$\displaystyle\int x^n\,dx = \dfrac{x^{n+1}}{n+1} + C, \quad n \neq -1$"],
-              ["SL 5.10", "Standard integral of $\dfrac{1}{x}$ ($x > 0$)", "$\displaystyle\int \dfrac{1}{x}\,dx = \ln x + C, \quad x > 0$"],
-              ["SL 5.10", "Standard integral of $\sin x$", "$\displaystyle\int \sin x\,dx = -\cos x + C$"],
-              ["SL 5.10", "Standard integral of $\cos x$", "$\displaystyle\int \cos x\,dx = \sin x + C$"],
-              ["SL 5.10", "Standard integral of $e^x$", "$\displaystyle\int e^x\,dx = e^x + C$"],
-              ["SL 5.11", "Area of region between curve $y = f(x)$ and $x$-axis ($a \le x \le b$)", "$A = \displaystyle\int_a^b y\,dx$"],
-              ["SL 5.9", "Total distance travelled from $t_1$ to $t_2$ (kinematics)", "$\text{distance} = \displaystyle\int_{t_1}^{t_2} |v(t)|\,dt$"]
+              ["SL 5.6", "Derivative of $\\sin x$", "$f(x) = \\sin x \\implies f'(x) = \cos x$"],
+              ["SL 5.6", "Derivative of $\cos x$", "$f(x) = \cos x \implies f'(x) = -\\sin x$"],
+              ["SL 5.6", "Derivative of $e^x$", "$f(x) = e^x \\implies f'(x) = e^x$"],
+              ["SL 5.6", "Derivative of $\ln x$", "$f(x) = \ln x \implies f'(x) = \\dfrac{1}{x}$"],
+              ["SL 5.6", "Chain rule", "$y = g(u),\\ u = f(x) \\implies \\dfrac{dy}{dx} = \\dfrac{dy}{du} \times \\dfrac{du}{dx}$"],
+              ["SL 5.6", "Product rule", "$y = uv \\implies \\dfrac{dy}{dx} = u\\dfrac{dv}{dx} + v\\dfrac{du}{dx}$"],
+              ["SL 5.6", "Quotient rule", "$y = \\dfrac{u}{v} \\implies \\dfrac{dy}{dx} = \\dfrac{v\\dfrac{du}{dx} - u\\dfrac{dv}{dx}}{v^2}$"],
+              ["SL 5.5", "Standard integral of $x^n$ ($n \neq -1$)", "$\\displaystyle\\int x^n\\,dx = \\dfrac{x^{n+1}}{n+1} + C, \\quad n \neq -1$"],
+              ["SL 5.10", "Standard integral of $\\dfrac{1}{x}$ ($x > 0$)", "$\\displaystyle\\int \\dfrac{1}{x}\\,dx = \\ln x + C, \\quad x > 0$"],
+              ["SL 5.10", "Standard integral of $\\sin x$", "$\\displaystyle\\int \\sin x\\,dx = -\\cos x + C$"],
+              ["SL 5.10", "Standard integral of $\\cos x$", "$\\displaystyle\\int \\cos x\\,dx = \\sin x + C$"],
+              ["SL 5.10", "Standard integral of $e^x$", "$\\displaystyle\\int e^x\\,dx = e^x + C$"],
+              ["SL 5.11", "Area of region between curve $y = f(x)$ and $x$-axis ($a \\le x \\le b$)", "$A = \\displaystyle\\int_a^b y\\,dx$"],
+              ["SL 5.9", "Total distance travelled from $t_1$ to $t_2$ (kinematics)", "$\text{distance} = \\displaystyle\\int_{t_1}^{t_2} |v(t)|\\,dt$"]
             ]
           }
         ]
@@ -2785,8 +2785,8 @@
               ["Sec 2", "Molar volume of an ideal gas at STP ($273.15\text{ K},\ 100\text{ kPa}$)", "$V_m = 22.7\text{ dm}^3\text{ mol}^{-1}$"],
               ["Sec 2", "Specific heat capacity of water ($c_{\text{H}_2\text{O}}$)", "$c = 4.18\text{ J g}^{-1}\text{ K}^{-1} = 4.18\text{ kJ kg}^{-1}\text{ K}^{-1}$"],
               ["Sec 2", "Ionic product constant of water ($K_w$ at $298\text{ K}$)", "$K_w = 1.00 \times 10^{-14}\text{ mol}^2\text{ dm}^{-6}$"],
-              ["Sec 2", "Planck's constant ($h$) and speed of light ($c$)", "$h = 6.63 \times 10^{-34}\text{ J s}, \quad c = 3.00 \times 10^8\text{ m s}^{-1}$"],
-              ["Sec 3", "Temperature conversion (Celsius to Kelvin)", "$T(\text{K}) = T(^\circ\text{C}) + 273.15$"],
+              ["Sec 2", "Planck's constant ($h$) and speed of light ($c$)", "$h = 6.63 \times 10^{-34}\text{ J s}, \\quad c = 3.00 \times 10^8\text{ m s}^{-1}$"],
+              ["Sec 3", "Temperature conversion (Celsius to Kelvin)", "$T(\text{K}) = T(^\\circ\text{C}) + 273.15$"],
               ["Sec 3", "Volume conversion ($\text{cm}^3$, $\text{dm}^3$, $\text{m}^3$)", "$1\text{ dm}^3 = 1000\text{ cm}^3 = 1 \times 10^{-3}\text{ m}^3$"],
               ["Sec 3", "Pressure conversion ($\text{kPa}$ and $\text{Pa}$)", "$1\text{ kPa} = 1000\text{ Pa} = 1000\text{ N m}^{-2}$"]
             ]
@@ -2796,18 +2796,18 @@
             nav: "Structure 1",
             heading: "Structure 1 — Models of the Particulate Nature of Matter",
             rows: [
-              ["S1.1", "Chromatography retention factor ($R_f$)", "$R_f = \dfrac{\text{distance moved by component}}{\text{distance moved by solvent front}}$"],
-              ["S1.2", "Relative atomic mass ($A_r$) from isotopic abundance", "$A_r = \dfrac{\sum (\text{isotopic mass} \times \%\text{ abundance})}{100}$"],
+              ["S1.1", "Chromatography retention factor ($R_f$)", "$R_f = \\dfrac{\text{distance moved by component}}{\text{distance moved by solvent front}}$"],
+              ["S1.2", "Relative atomic mass ($A_r$) from isotopic abundance", "$A_r = \\dfrac{\\sum (\text{isotopic mass} \times \\%\text{ abundance})}{100}$"],
               ["S1.3", "Maximum number of electrons in main energy level $n$", "$\text{Max electrons} = 2n^2$"],
-              ["S1.3", "Energy of a photon ($E$) from frequency ($\nu$) or wavelength ($\lambda$)", "$E = h\nu = \dfrac{hc}{\lambda}$"],
-              ["S1.4", "Amount of substance (moles $n$ from mass $m$ and molar mass $M$)", "$n = \dfrac{m}{M}$"],
+              ["S1.3", "Energy of a photon ($E$) from frequency ($\nu$) or wavelength ($\\lambda$)", "$E = h\nu = \\dfrac{hc}{\\lambda}$"],
+              ["S1.4", "Amount of substance (moles $n$ from mass $m$ and molar mass $M$)", "$n = \\dfrac{m}{M}$"],
               ["S1.4", "Number of particles ($N$) from amount in moles ($n$)", "$N = n \times N_A$"],
-              ["S1.4", "Percentage composition by mass of an element in a compound", "$\%\text{ mass} = \dfrac{\text{number of atoms} \times A_r}{M_r} \times 100$"],
-              ["S1.4", "Molar concentration ($c$) of a solution ($V$ in $\text{dm}^3$)", "$c = \dfrac{n}{V}$"],
+              ["S1.4", "Percentage composition by mass of an element in a compound", "$\\%\text{ mass} = \\dfrac{\text{number of atoms} \times A_r}{M_r} \times 100$"],
+              ["S1.4", "Molar concentration ($c$) of a solution ($V$ in $\text{dm}^3$)", "$c = \\dfrac{n}{V}$"],
               ["S1.4", "Solution dilution formula (conserving moles of solute)", "$c_1 V_1 = c_2 V_2$"],
               ["S1.5", "Ideal gas law ($P$ in $\text{Pa}$, $V$ in $\text{m}^3$; or $\text{kPa}$ & $\text{dm}^3$)", "$PV = nRT$"],
-              ["S1.5", "Combined gas law (fixed amount of gas, $T$ in $\text{K}$)", "$\dfrac{P_1 V_1}{T_1} = \dfrac{P_2 V_2}{T_2}$"],
-              ["S1.5", "Moles of ideal gas at STP ($273.15\text{ K},\ 100\text{ kPa}$, $V$ in $\text{dm}^3$)", "$n = \dfrac{V}{22.7}$"]
+              ["S1.5", "Combined gas law (fixed amount of gas, $T$ in $\text{K}$)", "$\\dfrac{P_1 V_1}{T_1} = \\dfrac{P_2 V_2}{T_2}$"],
+              ["S1.5", "Moles of ideal gas at STP ($273.15\text{ K},\\ 100\text{ kPa}$, $V$ in $\text{dm}^3$)", "$n = \\dfrac{V}{22.7}$"]
             ]
           },
           {
@@ -2815,10 +2815,10 @@
             nav: "Structure 2",
             heading: "Structure 2 — Models of Bonding and Structure",
             rows: [
-              ["S2.2", "VSEPR (2 & 3 electron domains) $\to$ Molecular Geometry", "$2\text{ bp}: \text{Linear } (180^\circ) \mid 3\text{ bp}: \text{Trigonal planar } (120^\circ) \mid 2\text{ bp}+1\text{ lp}: \text{Bent } (<120^\circ)$"],
-              ["S2.2", "VSEPR (4 electron domains) $\to$ Molecular Geometry", "$4\text{ bp}: \text{Tetrahedral } (109.5^\circ) \mid 3\text{ bp}+1\text{ lp}: \text{Trigonal pyramidal } (107^\circ) \mid 2\text{ bp}+2\text{ lp}: \text{Bent } (104.5^\circ)$"],
-              ["S2.4", "Electronegativity difference ($\Delta\chi$) and average ($\bar{\chi}$)", "$\Delta\chi = |\chi_A - \chi_B|, \quad \bar{\chi} = \dfrac{\chi_A + \chi_B}{2}$"],
-              ["S2.4", "Bonding triangle classification guide", "$\Delta\chi > 1.8: \text{Ionic} \mid \Delta\chi \le 1.8,\ \bar{\chi} > 2.0: \text{Covalent} \mid \Delta\chi \le 1.8,\ \bar{\chi} < 2.0: \text{Metallic}$"]
+              ["S2.2", "VSEPR (2 & 3 electron domains) $\to$ Molecular Geometry", "$2\text{ bp}: \text{Linear } (180^\\circ) \\mid 3\text{ bp}: \text{Trigonal planar } (120^\\circ) \\mid 2\text{ bp}+1\text{ lp}: \text{Bent } (<120^\\circ)$"],
+              ["S2.2", "VSEPR (4 electron domains) $\to$ Molecular Geometry", "$4\text{ bp}: \text{Tetrahedral } (109.5^\\circ) \\mid 3\text{ bp}+1\text{ lp}: \text{Trigonal pyramidal } (107^\\circ) \\mid 2\text{ bp}+2\text{ lp}: \text{Bent } (104.5^\\circ)$"],
+              ["S2.4", "Electronegativity difference ($\\Delta\\chi$) and average ($\bar{\\chi}$)", "$\\Delta\\chi = |\\chi_A - \\chi_B|, \\quad \bar{\\chi} = \\dfrac{\\chi_A + \\chi_B}{2}$"],
+              ["S2.4", "Bonding triangle classification guide", "$\\Delta\\chi > 1.8: \text{Ionic} \\mid \\Delta\\chi \\le 1.8,\\ \bar{\\chi} > 2.0: \text{Covalent} \\mid \\Delta\\chi \\le 1.8,\\ \bar{\\chi} < 2.0: \text{Metallic}$"]
             ]
           },
           {
@@ -2826,11 +2826,11 @@
             nav: "Structure 3",
             heading: "Structure 3 — Classification of Matter",
             rows: [
-              ["S3.1", "Period 3 oxides acid–base trend", "$\text{Na}_2\text{O},\ \text{MgO (basic)} \to \text{Al}_2\text{O}_3\text{ (amphoteric)} \to \text{SiO}_2,\ \text{P}_4\text{O}_{10},\ \text{SO}_3\text{ (acidic)}$"],
+              ["S3.1", "Period 3 oxides acid–base trend", "$\text{Na}_2\text{O},\\ \text{MgO (basic)} \to \text{Al}_2\text{O}_3\text{ (amphoteric)} \to \text{SiO}_2,\\ \text{P}_4\text{O}_{10},\\ \text{SO}_3\text{ (acidic)}$"],
               ["S3.2", "General formula of acyclic alkanes", "$\text{C}_n\text{H}_{2n+2}$"],
               ["S3.2", "General formula of acyclic alkenes (one $\text{C}=\text{C}$)", "$\text{C}_n\text{H}_{2n}$"],
-              ["S3.2", "General formula of acyclic alkynes (one $\text{C}\equiv\text{C}$)", "$\text{C}_n\text{H}_{2n-2}$"],
-              ["S3.2", "Index of hydrogen deficiency (degree of unsaturation, IHD)", "$\text{IHD} = \dfrac{2c + 2 - h - x + n}{2}$"]
+              ["S3.2", "General formula of acyclic alkynes (one $\text{C}\\equiv\text{C}$)", "$\text{C}_n\text{H}_{2n-2}$"],
+              ["S3.2", "Index of hydrogen deficiency (degree of unsaturation, IHD)", "$\text{IHD} = \\dfrac{2c + 2 - h - x + n}{2}$"]
             ]
           },
           {
@@ -2838,13 +2838,13 @@
             nav: "Reactivity 1",
             heading: "Reactivity 1 — What Drives Chemical Reactions?",
             rows: [
-              ["R1.1", "Thermal energy transferred in calorimetry ($q$)", "$q = mc\Delta T$"],
-              ["R1.1", "Molar enthalpy change ($\Delta H$) from calorimetry", "$\Delta H = -\dfrac{q}{n_{\text{limiting}}}$"],
-              ["R1.1", "Specific energy of a fuel (energy per unit mass)", "$\text{Specific energy} = \dfrac{\text{energy released}}{\text{mass of fuel}}$"],
-              ["R1.1", "Energy density of a fuel (energy per unit volume)", "$\text{Energy density} = \dfrac{\text{energy released}}{\text{volume of fuel}}$"],
+              ["R1.1", "Thermal energy transferred in calorimetry ($q$)", "$q = mc\\Delta T$"],
+              ["R1.1", "Molar enthalpy change ($\\Delta H$) from calorimetry", "$\\Delta H = -\\dfrac{q}{n_{\text{limiting}}}$"],
+              ["R1.1", "Specific energy of a fuel (energy per unit mass)", "$\text{Specific energy} = \\dfrac{\text{energy released}}{\text{mass of fuel}}$"],
+              ["R1.1", "Energy density of a fuel (energy per unit volume)", "$\text{Energy density} = \\dfrac{\text{energy released}}{\text{volume of fuel}}$"],
               ["R1.2", "Hess's Law from standard enthalpies of formation ($\Delta H_f^\ominus$)", "$\Delta H^\ominus = \sum \Delta H_f^\ominus(\text{products}) - \sum \Delta H_f^\ominus(\text{reactants})$"],
-              ["R1.2", "Hess's Law from standard enthalpies of combustion ($\Delta H_c^\ominus$)", "$\Delta H^\ominus = \sum \Delta H_c^\ominus(\text{reactants}) - \sum \Delta H_c^\ominus(\text{products})$"],
-              ["R1.2", "Enthalpy change from average bond enthalpies (gaseous state)", "$\Delta H = \sum E(\text{bonds broken}) - \sum E(\text{bonds formed})$"]
+              ["R1.2", "Hess's Law from standard enthalpies of combustion ($\\Delta H_c^\\ominus$)", "$\\Delta H^\\ominus = \\sum \\Delta H_c^\\ominus(\text{reactants}) - \\sum \\Delta H_c^\\ominus(\text{products})$"],
+              ["R1.2", "Enthalpy change from average bond enthalpies (gaseous state)", "$\\Delta H = \\sum E(\text{bonds broken}) - \\sum E(\text{bonds formed})$"]
             ]
           },
           {
@@ -2852,10 +2852,10 @@
             nav: "Reactivity 2",
             heading: "Reactivity 2 — How Much, How Fast and How Far?",
             rows: [
-              ["R2.1", "Percentage yield of a reaction", "$\%\text{ Yield} = \dfrac{\text{experimental yield}}{\text{theoretical yield}} \times 100$"],
-              ["R2.1", "Percentage atom economy (green chemistry)", "$\%\text{ Atom economy} = \dfrac{\text{molar mass of desired product}}{\text{total molar mass of all reactants}} \times 100$"],
-              ["R2.2", "Average rate of chemical reaction", "$\text{Rate} = -\dfrac{\Delta[\text{reactant}]}{\Delta t} = \dfrac{\Delta[\text{product}]}{\Delta t}$"],
-              ["R2.3", "Equilibrium constant $K$ for $a\text{A} + b\text{B} \rightleftharpoons c\text{C} + d\text{D}$", "$K = \dfrac{[\text{C}]^c[\text{D}]^d}{[\text{A}]^a[\text{B}]^b}$"],
+              ["R2.1", "Percentage yield of a reaction", "$\\%\text{ Yield} = \\dfrac{\text{experimental yield}}{\text{theoretical yield}} \times 100$"],
+              ["R2.1", "Percentage atom economy (green chemistry)", "$\\%\text{ Atom economy} = \\dfrac{\text{molar mass of desired product}}{\text{total molar mass of all reactants}} \times 100$"],
+              ["R2.2", "Average rate of chemical reaction", "$\text{Rate} = -\\dfrac{\\Delta[\text{reactant}]}{\\Delta t} = \\dfrac{\\Delta[\text{product}]}{\\Delta t}$"],
+              ["R2.3", "Equilibrium constant $K$ for $a\text{A} + b\text{B} \rightleftharpoons c\text{C} + d\text{D}$", "$K = \\dfrac{[\text{C}]^c[\text{D}]^d}{[\text{A}]^a[\text{B}]^b}$"],
               ["R2.3", "Effect of reversing or scaling equation on $K$", "$\text{Reverse: } K' = \dfrac{1}{K} \quad \mid \quad \text{Multiply by } n: K' = K^n$"]
             ]
           },
@@ -2864,12 +2864,12 @@
             nav: "Reactivity 3",
             heading: "Reactivity 3 — What Are the Mechanisms of Chemical Change?",
             rows: [
-              ["R3.1", "Definition of $\text{pH}$ and $[\text{H}^+]$", "$\text{pH} = -\log_{10}[\text{H}^+] \iff [\text{H}^+] = 10^{-\text{pH}}$"],
-              ["R3.1", "Definition of $\text{pOH}$ and $[\text{OH}^-]$", "$\text{pOH} = -\log_{10}[\text{OH}^-] \iff [\text{OH}^-] = 10^{-\text{pOH}}$"],
+              ["R3.1", "Definition of $\text{pH}$ and $[\text{H}^+]$", "$\text{pH} = -\\log_{10}[\text{H}^+] \\iff [\text{H}^+] = 10^{-\text{pH}}$"],
+              ["R3.1", "Definition of $\text{pOH}$ and $[\text{OH}^-]$", "$\text{pOH} = -\\log_{10}[\text{OH}^-] \\iff [\text{OH}^-] = 10^{-\text{pOH}}$"],
               ["R3.1", "Ionic product of water ($K_w$) at $298\text{ K}$", "$K_w = [\text{H}^+][\text{OH}^-] = 1.00 \times 10^{-14}$"],
               ["R3.1", "Relationship between $\text{pH}$, $\text{pOH}$, and $\text{p}K_w$ at $298\text{ K}$", "$\text{pH} + \text{pOH} = \text{p}K_w = 14.00$"],
-              ["R3.2", "Oxidation vs. Reduction (electron transfer & oxidation state)", "$\text{Oxidation: loss of } e^-\ (\text{Ox. state }\uparrow) \mid \text{Reduction: gain of } e^-\ (\text{Ox. state }\downarrow)$"],
-              ["R3.2", "Voltaic cell electron & salt-bridge ion movement", "$e^-\text{ wire: Anode }(-) \to \text{Cathode }(+) \mid \text{Anions} \to \text{Anode},\ \text{Cations} \to \text{Cathode}$"]
+              ["R3.2", "Oxidation vs. Reduction (electron transfer & oxidation state)", "$\text{Oxidation: loss of } e^-\\ (\text{Ox. state }\\uparrow) \\mid \text{Reduction: gain of } e^-\\ (\text{Ox. state }\\downarrow)$"],
+              ["R3.2", "Voltaic cell electron & salt-bridge ion movement", "$e^-\text{ wire: Anode }(-) \to \text{Cathode }(+) \\mid \text{Anions} \to \text{Anode},\\ \text{Cations} \to \text{Cathode}$"]
             ]
           },
           {
@@ -2877,12 +2877,12 @@
             nav: "Relative Atomic Masses",
             heading: "Section 7 — Common Relative Atomic Masses (Ar to 2 d.p.)",
             rows: [
-              ["Group 1", "Hydrogen, Lithium, Sodium, Potassium", "$\text{H}=1.01,\quad \text{Li}=6.94,\quad \text{Na}=22.99,\quad \text{K}=39.10$"],
-              ["Group 2", "Magnesium, Calcium, Strontium, Barium", "$\text{Mg}=24.31,\quad \text{Ca}=40.08,\quad \text{Sr}=87.62,\quad \text{Ba}=137.33$"],
-              ["Group 13–14", "Boron, Aluminium, Carbon, Silicon", "$\text{B}=10.81,\quad \text{Al}=26.98,\quad \text{C}=12.01,\quad \text{Si}=28.09$"],
-              ["Group 15–16", "Nitrogen, Phosphorus, Oxygen, Sulfur", "$\text{N}=14.01,\quad \text{P}=30.97,\quad \text{O}=16.00,\quad \text{S}=32.07$"],
-              ["Group 17", "Fluorine, Chlorine, Bromine, Iodine", "$\text{F}=19.00,\quad \text{Cl}=35.45,\quad \text{Br}=79.90,\quad \text{I}=126.90$"],
-              ["Metals", "Chromium, Iron, Copper, Zinc, Silver, Thallium", "$\text{Cr}=52.00,\ \text{Fe}=55.85,\ \text{Cu}=63.55,\ \text{Zn}=65.38,\ \text{Ag}=107.87,\ \text{Tl}=204.38$"]
+              ["Group 1", "Hydrogen, Lithium, Sodium, Potassium", "$\text{H}=1.01,\\quad \text{Li}=6.94,\\quad \text{Na}=22.99,\\quad \text{K}=39.10$"],
+              ["Group 2", "Magnesium, Calcium, Strontium, Barium", "$\text{Mg}=24.31,\\quad \text{Ca}=40.08,\\quad \text{Sr}=87.62,\\quad \text{Ba}=137.33$"],
+              ["Group 13–14", "Boron, Aluminium, Carbon, Silicon", "$\text{B}=10.81,\\quad \text{Al}=26.98,\\quad \text{C}=12.01,\\quad \text{Si}=28.09$"],
+              ["Group 15–16", "Nitrogen, Phosphorus, Oxygen, Sulfur", "$\text{N}=14.01,\\quad \text{P}=30.97,\\quad \text{O}=16.00,\\quad \text{S}=32.07$"],
+              ["Group 17", "Fluorine, Chlorine, Bromine, Iodine", "$\text{F}=19.00,\\quad \text{Cl}=35.45,\\quad \text{Br}=79.90,\\quad \text{I}=126.90$"],
+              ["Metals", "Chromium, Iron, Copper, Zinc, Silver, Thallium", "$\text{Cr}=52.00,\\ \text{Fe}=55.85,\\ \text{Cu}=63.55,\\ \text{Zn}=65.38,\\ \text{Ag}=107.87,\\ \text{Tl}=204.38$"]
             ]
           }
         ]
