@@ -1055,12 +1055,12 @@
             if (activeDraft) {
               const remMin = Math.max(0, Math.ceil(((activeDraft.duration_sec || b.mins * 60) - (activeDraft.elapsed_sec || 0)) / 60));
               const lbl = activeDraft.mode === "review" ? "⏯️ Tiếp tục chấm dở" : `⏯️ Tiếp tục làm dở (${remMin}')`;
-              btns.push(`<button onclick="resumeDraftByKey('${dKey.replace(/'/g, "\'")}')" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow">${lbl}</button>`);
+              btns.push(`<button onclick="resumeDraftByKey('${dKey.replace(/'/g, "\\'")}')" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow">${lbl}</button>`);
             } else {
               btns.push(`<button onclick="startExamBlock(${selWeek},${selDay},${b.block})" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow">${doneQs.length ? '↻ Làm lại' : `▶ Vào làm bài (${matchedQs.length} câu • ${b.mins}')`}</button>`);
             }
             if (doneQs.length > 0) {
-              btns.push(`<button onclick="openSubmittedBlockHistory('${currentUser.replace(/'/g, "\'")}',${selWeek},${selDay},${b.block},'student')" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold">👁️ Xem lại bài đã làm</button>`);
+              btns.push(`<button onclick="openSubmittedBlockHistory('${currentUser.replace(/'/g, "\\'")}',${selWeek},${selDay},${b.block},'student')" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold">👁️ Xem lại bài đã làm</button>`);
             }
             actionBtn = `<div class="flex flex-wrap gap-2">${btns.join("")}</div>`;
           }
@@ -1251,7 +1251,7 @@
         const remSec = Math.max(0, (d.duration_sec || 3000) - (d.elapsed_sec || 0));
         const remStr = `${String(Math.floor(remSec / 60)).padStart(2, "0")}:${String(remSec % 60).padStart(2, "0")}`;
         const modeLabel = d.mode === "review" ? "Đang chấm điểm & ghi lỗi" : `Đang làm bài (còn ${remStr})`;
-        const safeKey = d.draft_key.replace(/'/g, "\'");
+        const safeKey = d.draft_key.replace(/'/g, "\\'");
         return `
           <div class="bg-white rounded-xl border border-amber-200 p-3 flex flex-wrap items-center justify-between gap-2">
             <div class="text-xs text-slate-800">
@@ -1602,12 +1602,11 @@
                   <div class="text-xs ${mcqCorrect ? 'text-emerald-800' : 'text-rose-800'} font-semibold">
                     ${mcqCorrect ? '✅ Chính xác!' : `❌ Sai — Đáp án đúng là ${q.correct_answer}`}
                   </div>
-                  <div class="text-xs text-slate-700">${formatMarkdownText((q.markscheme || []).join('
-'))}</div>
-              ` : `
-                  ${ isHistory? '': `<div class="text-[11px] text-emerald-800 italic">Tích vào từng ý điểm con đã viết đúng (nếu phân vân → mặc định không tích để tránh điểm ảo):</div>` }
-          < div class= "space-y-1.5" >
-          ${(q.markscheme || []).map((item, mIdx) => {
+                  <div class="text-xs text-slate-700">${formatMarkdownText((q.markscheme || []).join('\n'))}</div>
+                ` : `
+                  ${isHistory ? '' : `<div class="text-[11px] text-emerald-800 italic">Tích vào từng ý điểm con đã viết đúng (nếu phân vân → mặc định không tích để tránh điểm ảo):</div>`}
+                  <div class="space-y-1.5">
+                    ${(q.markscheme || []).map((item, mIdx) => {
             const chk = ans.checked.includes(mIdx);
             return `
                         <label class="flex items-start gap-2.5 p-2 rounded-lg bg-white border border-emerald-100 ${isHistory ? '' : 'cursor-pointer'} text-xs">
@@ -2256,7 +2255,7 @@
           const pct = max ? Math.round((got / max) * 100) : 0;
           const imgCnt = list.filter(x => x.sketch_url || x.paper_url).length;
           const bDef = (SCHEDULE[s.week] && SCHEDULE[s.week].days[s.day] || []).find(b => b.block === Number(s.block)) || { subject: "", title: "" };
-          const safeStudent = student.replace(/'/g, "\'");
+          const safeStudent = student.replace(/'/g, "\\'");
           return `
               <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
                 <div>
