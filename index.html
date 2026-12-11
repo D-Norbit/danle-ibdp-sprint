@@ -116,19 +116,11 @@
 
   <!-- SCREEN 2: STUDENT DASHBOARD -->
   <main id="studentScreen" class="hidden max-w-6xl mx-auto px-4 py-5 space-y-5">
-    <!-- Auto-save resume banner -->
-    <div id="resumeBanner"
-      class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="text-sm text-amber-900">
-        <span class="font-bold">⚡ Phát hiện bài làm đang dở:</span> <span id="resumeText"></span>
-      </div>
-      <div class="flex gap-2">
-        <button onclick="resumeSavedDraft()"
-          class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Tiếp tục làm
-          bài</button>
-        <button onclick="discardSavedDraft()"
-          class="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 text-xs">Bỏ nháp</button>
-      </div>
+    <!-- Auto-save resume banner (Cross-device Cloud + Local Drafts) -->
+    <div id="resumeBanner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 space-y-2.5 shadow-sm">
+      <div class="text-xs font-bold text-amber-900 uppercase tracking-wide">⚡ Bài làm / chấm điểm đang dang dở (đồng bộ
+        iPad ↔ MacBook):</div>
+      <div id="resumeList" class="space-y-2"></div>
     </div>
 
     <!-- Top stats & controls -->
@@ -193,16 +185,19 @@
         </div>
         <p id="examSubInfo" class="text-xs text-slate-500 mt-0.5"></p>
       </div>
-      <div class="flex items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
         <div id="timerBox"
           class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-mono font-bold text-sm tracking-wider">50:00</div>
+        <button id="btnPauseDraft" onclick="pauseAndSaveDraft()"
+          class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold">💾
+          Tạm dừng & Lưu nháp</button>
         <button id="btnSubmitExam" onclick="confirmSubmitExam()"
           class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">Nộp bài &
           Chấm</button>
         <button id="btnFinishReview" onclick="finishReviewAndSave()"
           class="hidden px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow">Hoàn
           tất chấm & Lưu kết quả</button>
-        <button onclick="exitExamScreen()"
+        <button id="btnExitExam" onclick="exitExamScreen()"
           class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Thoát</button>
       </div>
     </div>
@@ -385,6 +380,20 @@
         </div>
         <div id="parentMocksList" class="space-y-2 text-xs"></div>
       </div>
+    </div>
+
+    <!-- Submitted Sessions & Work Review -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="font-bold text-slate-900">📂 Bài làm đã nộp & Tiến trình đang dở của con</h3>
+          <p class="text-xs text-slate-500">Bấm "👁️ Xem bài làm" để xem chi tiết từng câu trả lời, hình vẽ tay, ảnh
+            chụp bài giấy và ô Markscheme con đã chấm.</p>
+        </div>
+      </div>
+      <div id="parentDraftsBox"
+        class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 space-y-1"></div>
+      <div id="parentSubmittedSessions" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
     </div>
 
     <!-- Access Logs -->
@@ -679,8 +688,10 @@
       logs: [],
       questions: [],
       attempts: [],
-      mocks: []
+      mocks: [],
+      drafts: []
     };
+    let draftCloudTimer = null;
 
     let currentUser = "";
     let selWeek = 1;
@@ -708,7 +719,20 @@
     }
 
     function saveLocalDB() {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(DB)); } catch (e) { }
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(DB));
+      } catch (e) {
+        // Nếu trình duyệt iPad đầy bộ nhớ 5MB, tự dọn ảnh base64 cũ trong attempts (giữ nguyên link Drive & điểm)
+        try {
+          DB.attempts.forEach(a => {
+            if (a.sketch_url && a.sketch_url.startsWith("data:image/")) a.sketch_url = "";
+            if (a.paper_url && a.paper_url.startsWith("data:image/")) a.paper_url = "";
+          });
+          localStorage.setItem(STORE_KEY, JSON.stringify(DB));
+        } catch (e2) {
+          console.warn("localStorage quota exceeded:", e2);
+        }
+      }
     }
 
     async function callGasApi(action, dataObj, extraPayload) {
@@ -743,6 +767,19 @@
         if (Array.isArray(res.questions) && res.questions.length) DB.questions = res.questions;
         if (Array.isArray(res.attempts)) DB.attempts = res.attempts;
         if (Array.isArray(res.mocks)) DB.mocks = res.mocks;
+        if (Array.isArray(res.drafts)) {
+          // Hợp nhất nháp từ Cloud với nháp Local (ưu tiên bản mới hơn theo updated_at)
+          const merged = new Map();
+          (DB.drafts || []).forEach(d => { if (d && d.draft_key) merged.set(d.draft_key, d); });
+          res.drafts.forEach(cd => {
+            if (!cd || !cd.draft_key) return;
+            const localD = merged.get(cd.draft_key);
+            if (!localD || String(cd.updated_at || "") >= String(localD.updated_at || "")) {
+              merged.set(cd.draft_key, cd);
+            }
+          });
+          DB.drafts = Array.from(merged.values());
+        }
         if (res.db_url) DB.db_url = res.db_url;
         saveLocalDB();
         renderQuickUsers();
@@ -1009,9 +1046,24 @@
           actionBtn = `<button onclick="openBlock4Screen(${selWeek},${selDay},${b.block})" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow">⚡ Mở Khối ôn tập & Sổ lỗi sai</button>`;
         } else {
           const hasQ = matchedQs.length > 0;
-          actionBtn = hasQ
-            ? `<button onclick="startExamBlock(${selWeek},${selDay},${b.block})" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow">▶ Vào làm bài (${matchedQs.length} câu • ${b.mins}')</button>`
-            : `<span class="text-xs text-amber-700 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200">Chưa nạp đề cho khối này (Vào Góc Phụ huynh → JSON Import)</span>`;
+          const dKey = makeDraftKey(currentUser, selWeek, selDay, b.block);
+          const activeDraft = (DB.drafts || []).find(d => d.draft_key === dKey);
+          if (!hasQ) {
+            actionBtn = `<span class="text-xs text-amber-700 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200">Chưa nạp đề cho khối này (Vào Góc Phụ huynh → JSON Import)</span>`;
+          } else {
+            const btns = [];
+            if (activeDraft) {
+              const remMin = Math.max(0, Math.ceil(((activeDraft.duration_sec || b.mins * 60) - (activeDraft.elapsed_sec || 0)) / 60));
+              const lbl = activeDraft.mode === "review" ? "⏯️ Tiếp tục chấm dở" : `⏯️ Tiếp tục làm dở (${remMin}')`;
+              btns.push(`<button onclick="resumeDraftByKey('${dKey.replace(/'/g, "\'")}')" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow">${lbl}</button>`);
+            } else {
+              btns.push(`<button onclick="startExamBlock(${selWeek},${selDay},${b.block})" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow">${doneQs.length ? '↻ Làm lại' : `▶ Vào làm bài (${matchedQs.length} câu • ${b.mins}')`}</button>`);
+            }
+            if (doneQs.length > 0) {
+              btns.push(`<button onclick="openSubmittedBlockHistory('${currentUser.replace(/'/g, "\'")}',${selWeek},${selDay},${b.block},'student')" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold">👁️ Xem lại bài đã làm</button>`);
+            }
+            actionBtn = `<div class="flex flex-wrap gap-2">${btns.join("")}</div>`;
+          }
         }
 
         return `
@@ -1048,20 +1100,28 @@
     }
 
     // =========================================================================
-    // 7. EXAM MODE (KHÓA MARKSCHEME) -> POST-SUBMISSION REVIEW MODE
+    // 7. EXAM MODE + CROSS-DEVICE CLOUD DRAFTS + SUBMITTED WORK REVIEW (v2.1)
     // =========================================================================
+    function makeDraftKey(user, week, day, block) {
+      return `${String(user || "").trim().toLowerCase()}|W${week}D${day}B${block}`;
+    }
+
     function startExamBlock(week, day, blockNum) {
       const blockDef = SCHEDULE[week].days[day].find(b => b.block === blockNum);
       const qs = getQuestionsForBlock(week, day, blockDef);
       if (!qs.length) return alert("Khối này chưa có câu hỏi trong ngân hàng đề.");
 
+      const dKey = makeDraftKey(currentUser, week, day, blockNum);
       examSession = {
+        draftKey: dKey,
         user: currentUser,
         week, day, block: blockNum,
         blockDef,
         questions: qs,
         mode: "exam",
-        startTs: Date.now(),
+        returnTo: "student",
+        elapsedSec: 0,
+        lastTickTs: Date.now(),
         durationSec: (blockDef.mins || 50) * 60,
         answers: {}
       };
@@ -1069,48 +1129,266 @@
         examSession.answers[q.q_id] = { text: "", paperDone: false, sketchData: "", paperData: "", checked: [], errorType: "", errorNote: "" };
       });
 
-      saveDraft();
+      saveDraft(false);
       logAccess("Start_Block", `W${week}D${day} Khối ${blockNum}: ${blockDef.subject} (${qs.length} câu)`, 0);
       openExamUI();
     }
 
-    function saveDraft() {
-      if (!examSession || examSession.mode !== "exam") return;
-      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(examSession)); } catch (e) { }
+    function buildDraftRecord() {
+      if (!examSession || examSession.mode === "history") return null;
+      return {
+        draft_key: examSession.draftKey || makeDraftKey(examSession.user, examSession.week, examSession.day, examSession.block),
+        user_name: examSession.user,
+        week: examSession.week,
+        day: examSession.day,
+        block: examSession.block,
+        mode: examSession.mode,
+        elapsed_sec: Math.round(examSession.elapsedSec || 0),
+        duration_sec: examSession.durationSec || 3000,
+        answers: examSession.answers,
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    function saveDraft(syncCloudNow) {
+      if (!examSession || examSession.mode === "history") return;
+      const rec = buildDraftRecord();
+      if (!rec) return;
+
+      // Upsert into DB.drafts locally
+      DB.drafts = (DB.drafts || []).filter(d => d.draft_key !== rec.draft_key);
+      DB.drafts.push(rec);
+      saveLocalDB();
+
+      // Debounced or immediate Cloud sync to Google Sheets (Drafts tab)
+      if (!CONFIG.GAS_API_URL) return;
+      clearTimeout(draftCloudTimer);
+      const pushCloud = async () => {
+        const res = await callGasApi("save_draft", rec);
+        if (res && res.ok && res.saved_urls) {
+          Object.keys(res.saved_urls).forEach(qid => {
+            const u = res.saved_urls[qid];
+            if (examSession && examSession.answers[qid]) {
+              if (u.sketchData) examSession.answers[qid].sketchData = u.sketchData;
+              if (u.paperData) examSession.answers[qid].paperData = u.paperData;
+            }
+            if (rec.answers[qid]) {
+              if (u.sketchData) rec.answers[qid].sketchData = u.sketchData;
+              if (u.paperData) rec.answers[qid].paperData = u.paperData;
+            }
+          });
+          saveLocalDB();
+        }
+      };
+      if (syncCloudNow) {
+        pushCloud();
+      } else {
+        draftCloudTimer = setTimeout(pushCloud, 8000);
+      }
+    }
+
+    async function pauseAndSaveDraft() {
+      if (!examSession || examSession.mode === "history") return;
+      clearInterval(timerInterval);
+      clearTimeout(draftCloudTimer);
+      const rec = buildDraftRecord();
+      if (rec) {
+        DB.drafts = (DB.drafts || []).filter(d => d.draft_key !== rec.draft_key);
+        DB.drafts.push(rec);
+        saveLocalDB();
+        if (CONFIG.GAS_API_URL) {
+          const btn = document.getElementById("btnPauseDraft");
+          if (btn) btn.textContent = "⏳ Đang lưu lên Drive...";
+          await callGasApi("save_draft", rec);
+          if (btn) btn.textContent = "💾 Tạm dừng & Lưu nháp";
+        }
+        logAccess("Pause_Draft", `W${rec.week}D${rec.day} Khối ${rec.block} (${rec.mode}, đã làm ${Math.round(rec.elapsed_sec / 60)}')`, rec.elapsed_sec);
+      }
+      alert("✅ Đã tạm dừng đồng hồ & lưu nháp! Con có thể mở tiếp trên iPad hoặc MacBook Air bất cứ lúc nào.");
+      examSession = null;
+      backToStudent();
+    }
+
+    function deleteDraftByKey(dKey) {
+      DB.drafts = (DB.drafts || []).filter(d => d.draft_key !== dKey);
+      saveLocalDB();
+      callGasApi("delete_draft", { draft_key: dKey });
     }
 
     function checkSavedDraft() {
       const banner = document.getElementById("resumeBanner");
+      const listEl = document.getElementById("resumeList");
+      if (!banner || !listEl) return;
+
+      // Migrate legacy single DRAFT_KEY if present
       try {
-        const raw = localStorage.getItem(DRAFT_KEY);
-        if (!raw) { banner.classList.add("hidden"); return; }
-        const d = JSON.parse(raw);
-        if (d && d.user === currentUser && d.mode === "exam") {
-          document.getElementById("resumeText").textContent = `Tuần ${d.week} Ngày ${d.day} Khối ${d.block} (${d.blockDef.subject} — ${d.questions.length} câu)`;
-          banner.classList.remove("hidden");
-        } else {
-          banner.classList.add("hidden");
+        const legacy = localStorage.getItem(DRAFT_KEY);
+        if (legacy) {
+          const ld = JSON.parse(legacy);
+          if (ld && ld.user && ld.week) {
+            const lk = makeDraftKey(ld.user, ld.week, ld.day, ld.block);
+            if (!(DB.drafts || []).some(x => x.draft_key === lk)) {
+              DB.drafts.push({
+                draft_key: lk, user_name: ld.user, week: ld.week, day: ld.day, block: ld.block,
+                mode: ld.mode || "exam", elapsed_sec: Math.floor((Date.now() - (ld.startTs || Date.now())) / 1000),
+                duration_sec: ld.durationSec || 3000, answers: ld.answers || {}, updated_at: new Date().toISOString()
+              });
+              saveLocalDB();
+            }
+          }
+          localStorage.removeItem(DRAFT_KEY);
         }
-      } catch (e) { banner.classList.add("hidden"); }
-    }
-
-    function resumeSavedDraft() {
-      try {
-        examSession = JSON.parse(localStorage.getItem(DRAFT_KEY));
-        if (examSession) openExamUI();
       } catch (e) { }
+
+      const myDrafts = (DB.drafts || []).filter(d => String(d.user_name || "").trim().toLowerCase() === currentUser.trim().toLowerCase());
+      if (!myDrafts.length) {
+        banner.classList.add("hidden");
+        return;
+      }
+
+      listEl.innerHTML = myDrafts.map(d => {
+        const bDef = (SCHEDULE[d.week] && SCHEDULE[d.week].days[d.day] || []).find(b => b.block === Number(d.block)) || { subject: "", title: "" };
+        const remSec = Math.max(0, (d.duration_sec || 3000) - (d.elapsed_sec || 0));
+        const remStr = `${String(Math.floor(remSec / 60)).padStart(2, "0")}:${String(remSec % 60).padStart(2, "0")}`;
+        const modeLabel = d.mode === "review" ? "Đang chấm điểm & ghi lỗi" : `Đang làm bài (còn ${remStr})`;
+        const safeKey = d.draft_key.replace(/'/g, "\'");
+        return `
+          <div class="bg-white rounded-xl border border-amber-200 p-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs text-slate-800">
+              <span class="font-bold text-indigo-700">Tuần ${d.week} Ngày ${d.day} • Khối ${d.block} (${bDef.subject})</span>
+              <span class="text-slate-500"> — ${modeLabel}</span>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="resumeDraftByKey('${safeKey}')" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">⏯️ Tiếp tục</button>
+              <button onclick="discardDraftByKey('${safeKey}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 text-xs">Bỏ nháp</button>
+            </div>
+          </div>`;
+      }).join("");
+      banner.classList.remove("hidden");
     }
 
-    function discardSavedDraft() {
-      localStorage.removeItem(DRAFT_KEY);
-      document.getElementById("resumeBanner").classList.add("hidden");
+    function resumeDraftByKey(dKey) {
+      const d = (DB.drafts || []).find(x => x.draft_key === dKey);
+      if (!d) return alert("Không tìm thấy bản nháp này.");
+      const blockDef = (SCHEDULE[d.week] && SCHEDULE[d.week].days[d.day] || []).find(b => b.block === Number(d.block));
+      if (!blockDef) return alert("Không tìm thấy cấu hình khối học.");
+      const qs = getQuestionsForBlock(Number(d.week), Number(d.day), blockDef);
+      if (!qs.length) return alert("Chưa có câu hỏi cho khối này. Hãy nạp JSON hoặc đồng bộ Drive trước.");
+
+      const ansMap = {};
+      qs.forEach(q => {
+        const saved = (d.answers && d.answers[q.q_id]) ? d.answers[q.q_id] : {};
+        ansMap[q.q_id] = {
+          text: saved.text || "",
+          paperDone: !!saved.paperDone,
+          sketchData: saved.sketchData || "",
+          paperData: saved.paperData || "",
+          checked: Array.isArray(saved.checked) ? saved.checked : [],
+          errorType: saved.errorType || "",
+          errorNote: saved.errorNote || ""
+        };
+      });
+
+      examSession = {
+        draftKey: d.draft_key,
+        user: d.user_name,
+        week: Number(d.week),
+        day: Number(d.day),
+        block: Number(d.block),
+        blockDef,
+        questions: qs,
+        mode: d.mode === "review" ? "review" : "exam",
+        returnTo: "student",
+        elapsedSec: Number(d.elapsed_sec || 0),
+        lastTickTs: Date.now(),
+        durationSec: Number(d.duration_sec || (blockDef.mins || 50) * 60),
+        answers: ansMap
+      };
+      logAccess("Resume_Draft", `Tiếp tục W${d.week}D${d.day} Khối ${d.block} (${examSession.mode})`, 0);
+      openExamUI();
+    }
+
+    function discardDraftByKey(dKey) {
+      if (!confirm("Con chắc chắn muốn xóa bản nháp đang dở này?")) return;
+      deleteDraftByKey(dKey);
+      renderStudentDashboard();
+      checkSavedDraft();
+    }
+
+    function openSubmittedBlockHistory(studentName, week, day, blockNum, returnTo) {
+      const blockDef = (SCHEDULE[week] && SCHEDULE[week].days[day] || []).find(b => b.block === Number(blockNum)) || { subject: "Ôn tập", title: `Khối ${blockNum}`, block: blockNum, mins: 50, subunits: [] };
+      const allAtts = DB.attempts.filter(a =>
+        String(a.user_name).trim().toLowerCase() === String(studentName).trim().toLowerCase() &&
+        Number(a.week) === Number(week) && Number(a.day) === Number(day) && Number(a.block) === Number(blockNum)
+      );
+      if (!allAtts.length) return alert("Chưa có dữ liệu bài đã nộp cho khối này.");
+
+      // Lấy lần làm mới nhất của từng câu q_id
+      const latestByQ = {};
+      allAtts.forEach(a => {
+        if (!latestByQ[a.q_id] || String(a.timestamp) >= String(latestByQ[a.q_id].timestamp)) {
+          latestByQ[a.q_id] = a;
+        }
+      });
+
+      let qs = getQuestionsForBlock(Number(week), Number(day), blockDef);
+      if (!qs.length) {
+        qs = Object.keys(latestByQ).map(qid => DB.questions.find(x => x.q_id === qid) || {
+          q_id: qid, subject: blockDef.subject, subunit: latestByQ[qid].subunit, type: "Saved",
+          question: `(Mã câu ${qid})`, options: [], correct_answer: "", markscheme: [], max_marks: latestByQ[qid].max_marks
+        });
+      }
+
+      const ansMap = {};
+      let totalTime = 0;
+      qs.forEach(q => {
+        const a = latestByQ[q.q_id];
+        if (a) {
+          totalTime += Number(a.time_spent_sec || 0);
+          ansMap[q.q_id] = {
+            text: a.user_answer === "[Làm trên giấy]" ? "" : (a.user_answer || ""),
+            paperDone: a.user_answer === "[Làm trên giấy]",
+            sketchData: a.sketch_url || "",
+            paperData: a.paper_url || "",
+            checked: Array.isArray(a.checked_items) ? a.checked_items : [],
+            errorType: a.error_type || "",
+            errorNote: a.error_note || "",
+            savedScore: Number(a.score || 0),
+            savedTs: a.timestamp
+          };
+        } else {
+          ansMap[q.q_id] = { text: "", paperDone: false, sketchData: "", paperData: "", checked: [], errorType: "", errorNote: "", savedScore: 0 };
+        }
+      });
+
+      examSession = {
+        draftKey: "",
+        user: studentName,
+        week: Number(week),
+        day: Number(day),
+        block: Number(blockNum),
+        blockDef,
+        questions: qs,
+        mode: "history",
+        returnTo: returnTo || "student",
+        elapsedSec: totalTime,
+        lastTickTs: Date.now(),
+        durationSec: (blockDef.mins || 50) * 60,
+        answers: ansMap
+      };
+      openExamUI();
     }
 
     function openExamUI() {
       hideAllScreens();
       document.getElementById("examScreen").classList.remove("hidden");
       document.getElementById("examTitle").textContent = `Tuần ${examSession.week} Ngày ${examSession.day} • Khối ${examSession.block}: ${examSession.blockDef.subject} — ${examSession.blockDef.title}`;
-      document.getElementById("examSubInfo").textContent = `${examSession.questions.length} câu hỏi • Chế độ phòng thi (Markscheme bị ẩn hoàn toàn cho đến khi bấm Nộp bài)`;
+
+      if (examSession.mode === "history") {
+        document.getElementById("examSubInfo").textContent = `Học sinh: ${examSession.user} • Chế độ xem lại bài đã nộp (${examSession.questions.length} câu)`;
+      } else {
+        document.getElementById("examSubInfo").textContent = `${examSession.questions.length} câu hỏi • Chế độ phòng thi (Markscheme bị ẩn hoàn toàn cho đến khi bấm Nộp bài)`;
+      }
 
       const calcBadge = document.getElementById("examCalcBadge");
       if (examSession.blockDef.calc) {
@@ -1128,30 +1406,58 @@
 
     function renderExamModeState() {
       const isExam = examSession.mode === "exam";
-      document.getElementById("examModePill").textContent = isExam ? "ĐANG LÀM BÀI" : "CHẤM ĐIỂM & GHI LỖI";
-      document.getElementById("examModePill").className = isExam
-        ? "px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800"
-        : "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800";
+      const isReview = examSession.mode === "review";
+      const isHistory = examSession.mode === "history";
+
+      const pill = document.getElementById("examModePill");
+      if (isExam) {
+        pill.textContent = "ĐANG LÀM BÀI";
+        pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800";
+      } else if (isReview) {
+        pill.textContent = "CHẤM ĐIỂM & GHI LỖI";
+        pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800";
+      } else {
+        pill.textContent = "XEM LẠI BÀI ĐÃ NỘP";
+        pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-800";
+      }
+
+      document.getElementById("btnPauseDraft").classList.toggle("hidden", isHistory);
       document.getElementById("btnSubmitExam").classList.toggle("hidden", !isExam);
-      document.getElementById("btnFinishReview").classList.toggle("hidden", isExam);
+      document.getElementById("btnFinishReview").classList.toggle("hidden", !isReview);
+      document.getElementById("btnExitExam").textContent = isHistory ? "← Quay lại" : "Thoát";
     }
 
     function startRealTimeTimer() {
       clearInterval(timerInterval);
-      if (examSession.mode !== "exam") return;
-      const update = () => {
-        const elapsed = Math.floor((Date.now() - examSession.startTs) / 1000);
-        const rem = Math.max(0, examSession.durationSec - elapsed);
+      const box = document.getElementById("timerBox");
+      if (examSession.mode === "history") {
+        const mins = Math.round((examSession.elapsedSec || 0) / 60);
+        box.textContent = `⏱️ ${mins} phút`;
+        box.className = "px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-mono font-bold text-xs";
+        return;
+      }
+      if (examSession.mode !== "exam") {
+        const mins = Math.round((examSession.elapsedSec || 0) / 60);
+        box.textContent = `Đã làm: ${mins}'`;
+        box.className = "px-3 py-1.5 rounded-xl bg-emerald-700 text-white font-mono font-bold text-xs";
+        return;
+      }
+
+      examSession.lastTickTs = Date.now();
+      const renderClock = () => {
+        const now = Date.now();
+        examSession.elapsedSec += (now - examSession.lastTickTs) / 1000;
+        examSession.lastTickTs = now;
+        const rem = Math.max(0, Math.round(examSession.durationSec - examSession.elapsedSec));
         const m = String(Math.floor(rem / 60)).padStart(2, "0");
         const s = String(rem % 60).padStart(2, "0");
-        const box = document.getElementById("timerBox");
         box.textContent = `${m}:${s}`;
         box.className = rem <= 300
           ? "px-3 py-1.5 rounded-xl bg-rose-600 text-white font-mono font-bold text-sm tracking-wider animate-pulse"
           : "px-3 py-1.5 rounded-xl bg-slate-900 text-white font-mono font-bold text-sm tracking-wider";
       };
-      update();
-      timerInterval = setInterval(update, 1000);
+      renderClock();
+      timerInterval = setInterval(renderClock, 1000);
     }
 
     function updateQNavBar() {
@@ -1167,6 +1473,7 @@
     function renderExamQuestions() {
       const container = document.getElementById("examQuestionsContainer");
       const isExam = examSession.mode === "exam";
+      const isHistory = examSession.mode === "history";
 
       container.innerHTML = examSession.questions.map((q, idx) => {
         const ans = examSession.answers[q.q_id];
@@ -1233,8 +1540,10 @@
               </div>`;
           }
         } else {
-          // REVIEW / GRADING MODE
-          const autoScore = isMcq ? (mcqCorrect ? q.max_marks : 0) : ans.checked.length;
+          // REVIEW (GRADING) OR HISTORY (READ-ONLY) MODE
+          const autoScore = isHistory && ans.savedScore !== undefined
+            ? ans.savedScore
+            : (isMcq ? (mcqCorrect ? q.max_marks : 0) : Math.min(q.max_marks, ans.checked.length));
           const needErrorTag = autoScore < q.max_marks;
 
           const studentVisuals = (ans.sketchData || ans.paperData) ? `
@@ -1251,6 +1560,30 @@
               </div>
               <div class="svg-box">${q.markscheme_svg}</div>
             </div>` : '';
+
+          const errorSection = isHistory
+            ? (needErrorTag ? `
+                <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-900 space-y-1">
+                  <div><strong>Phân loại lỗi:</strong> ${ans.errorType || 'Chưa gắn nhãn'}</div>
+                  ${ans.errorNote ? `<div><strong>Ghi chú:</strong> ${formatMarkdownText(ans.errorNote)}</div>` : ''}
+                </div>` : '')
+            : `
+              <div id="errBox-${q.q_id}" class="${needErrorTag ? '' : 'hidden'} bg-rose-50 border border-rose-200 rounded-xl p-3.5 space-y-2">
+                <div class="text-xs font-bold text-rose-900">⚠️ Bắt buộc phân loại lỗi (chưa đạt điểm tối đa):</div>
+                <div class="flex flex-wrap gap-2 text-xs">
+                  ${[
+              ["Knowledge", "1. Hổng kiến thức subunit"],
+              ["Keyword", "2. Thiếu từ khóa Markscheme / Command Term"],
+              ["Careless", "3. Lỗi vặt (đơn vị, s.f., đọc sai đề)"]
+            ].map(([val, lbl]) => `
+                    <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 cursor-pointer">
+                      <input type="radio" name="err-${q.q_id}" value="${val}" ${ans.errorType === val ? 'checked' : ''} onchange="setErrorType('${q.q_id}', '${val}')" />
+                      <span>${lbl}</span>
+                    </label>
+                  `).join("")}
+                </div>
+                <input type="text" value="${(ans.errorNote || '').replace(/"/g, '&quot;')}" oninput="setErrorNote('${q.q_id}', this.value)" class="w-full px-3 py-1.5 rounded-lg border border-rose-200 text-xs bg-white" placeholder="Ghi chú ngắn vào Sổ lỗi sai (VD: Quên đổi mm sang µm, thiếu từ 'hydrogen bonds')..." />
+              </div>`;
 
           inputArea = `
             <div class="mt-4 pt-3 border-t border-slate-200 space-y-3">
@@ -1269,15 +1602,16 @@
                   <div class="text-xs ${mcqCorrect ? 'text-emerald-800' : 'text-rose-800'} font-semibold">
                     ${mcqCorrect ? '✅ Chính xác!' : `❌ Sai — Đáp án đúng là ${q.correct_answer}`}
                   </div>
-                  <div class="text-xs text-slate-700">${formatMarkdownText((q.markscheme || []).join('\n'))}</div>
-                ` : `
-                  <div class="text-[11px] text-emerald-800 italic">Tích vào từng ý điểm con đã viết đúng (nếu phân vân → mặc định không tích để tránh điểm ảo):</div>
-                  <div class="space-y-1.5">
-                    ${(q.markscheme || []).map((item, mIdx) => {
+                  <div class="text-xs text-slate-700">${formatMarkdownText((q.markscheme || []).join('
+'))}</div>
+              ` : `
+                  ${ isHistory? '': `<div class="text-[11px] text-emerald-800 italic">Tích vào từng ý điểm con đã viết đúng (nếu phân vân → mặc định không tích để tránh điểm ảo):</div>` }
+          < div class= "space-y-1.5" >
+          ${(q.markscheme || []).map((item, mIdx) => {
             const chk = ans.checked.includes(mIdx);
             return `
-                        <label class="flex items-start gap-2.5 p-2 rounded-lg bg-white border border-emerald-100 cursor-pointer text-xs">
-                          <input type="checkbox" ${chk ? 'checked' : ''} onchange="toggleMsCheck('${q.q_id}', ${mIdx}, this.checked)" class="mt-0.5 w-4 h-4 accent-emerald-600" />
+                        <label class="flex items-start gap-2.5 p-2 rounded-lg bg-white border border-emerald-100 ${isHistory ? '' : 'cursor-pointer'} text-xs">
+                          <input type="checkbox" ${chk ? 'checked' : ''} ${isHistory ? 'disabled' : `onchange="toggleMsCheck('${q.q_id}', ${mIdx}, this.checked)"`} class="mt-0.5 w-4 h-4 accent-emerald-600" />
                           <span class="text-slate-800">${formatMarkdownText(item)}</span>
                         </label>`;
           }).join("")}
@@ -1286,23 +1620,7 @@
                 ${msVisual}
               </div>
 
-              <!-- Error Classification -->
-              <div id="errBox-${q.q_id}" class="${needErrorTag ? '' : 'hidden'} bg-rose-50 border border-rose-200 rounded-xl p-3.5 space-y-2">
-                <div class="text-xs font-bold text-rose-900">⚠️ Bắt buộc phân loại lỗi (chưa đạt điểm tối đa):</div>
-                <div class="flex flex-wrap gap-2 text-xs">
-                  ${[
-              ["Knowledge", "1. Hổng kiến thức subunit"],
-              ["Keyword", "2. Thiếu từ khóa Markscheme / Command Term"],
-              ["Careless", "3. Lỗi vặt (đơn vị, s.f., đọc sai đề)"]
-            ].map(([val, lbl]) => `
-                    <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 cursor-pointer">
-                      <input type="radio" name="err-${q.q_id}" value="${val}" ${ans.errorType === val ? 'checked' : ''} onchange="setErrorType('${q.q_id}', '${val}')" />
-                      <span>${lbl}</span>
-                    </label>
-                  `).join("")}
-                </div>
-                <input type="text" value="${(ans.errorNote || '').replace(/"/g, '&quot;')}" oninput="setErrorNote('${q.q_id}', this.value)" class="w-full px-3 py-1.5 rounded-lg border border-rose-200 text-xs bg-white" placeholder="Ghi chú ngắn vào Sổ lỗi sai (VD: Quên đổi mm sang µm, thiếu từ 'hydrogen bonds')..." />
-              </div>
+              ${errorSection}
             </div>`;
         }
 
@@ -1342,12 +1660,12 @@
 
     function setAnswerText(qid, val) {
       examSession.answers[qid].text = val;
-      saveDraft();
+      saveDraft(false);
       updateQNavBar();
     }
     function setPaperDone(qid, checked) {
       examSession.answers[qid].paperDone = checked;
-      saveDraft();
+      saveDraft(false);
       updateQNavBar();
     }
     function toggleMsCheck(qid, mIdx, checked) {
@@ -1360,9 +1678,10 @@
       badge.textContent = `${score} / ${q.max_marks} điểm`;
       badge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold ${score === q.max_marks ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`;
       document.getElementById("errBox-" + qid).classList.toggle("hidden", score === q.max_marks);
+      saveDraft(false);
     }
-    function setErrorType(qid, val) { examSession.answers[qid].errorType = val; }
-    function setErrorNote(qid, val) { examSession.answers[qid].errorNote = val; }
+    function setErrorType(qid, val) { examSession.answers[qid].errorType = val; saveDraft(false); }
+    function setErrorNote(qid, val) { examSession.answers[qid].errorNote = val; saveDraft(false); }
 
     function confirmSubmitExam() {
       const unanswered = examSession.questions.filter(q => {
@@ -1375,16 +1694,16 @@
       if (!confirm(msg)) return;
 
       clearInterval(timerInterval);
-      examSession.timeSpentTotal = Math.floor((Date.now() - examSession.startTs) / 1000);
+      examSession.timeSpentTotal = Math.round(examSession.elapsedSec || 0);
       examSession.mode = "review";
-      localStorage.removeItem(DRAFT_KEY);
+      saveDraft(true); // Lưu ngay trạng thái đang chấm lên Cloud phòng trường hợp con thoát giữa chừng
       renderExamModeState();
       renderExamQuestions();
+      startRealTimeTimer();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     async function finishReviewAndSave() {
-      // Kiểm tra bắt buộc gắn nhãn lỗi với các câu chưa đạt điểm tối đa
       for (const q of examSession.questions) {
         const a = examSession.answers[q.q_id];
         const isMcq = Array.isArray(q.options) && q.options.length > 0;
@@ -1396,11 +1715,17 @@
         }
       }
 
-      const perQSec = Math.round((examSession.timeSpentTotal || 0) / Math.max(1, examSession.questions.length));
+      const btn = document.getElementById("btnFinishReview");
+      if (btn) { btn.disabled = true; btn.textContent = "⏳ Đang lưu lên Google Drive..."; }
+
+      const totalSec = Math.round(examSession.timeSpentTotal || examSession.elapsedSec || 0);
+      const perQSec = Math.round(totalSec / Math.max(1, examSession.questions.length));
       const payloadList = examSession.questions.map(q => {
         const a = examSession.answers[q.q_id];
         const isMcq = Array.isArray(q.options) && q.options.length > 0;
         const score = isMcq ? (a.text === q.correct_answer ? q.max_marks : 0) : Math.min(q.max_marks, a.checked.length);
+        const sketchIsBase64 = a.sketchData && a.sketchData.startsWith("data:image/");
+        const paperIsBase64 = a.paperData && a.paperData.startsWith("data:image/");
         return {
           attempt_id: "ATT-" + Date.now() + "-" + Math.floor(Math.random() * 9999),
           user_name: currentUser,
@@ -1411,8 +1736,8 @@
           q_id: q.q_id,
           subunit: q.subunit,
           user_answer: a.text || (a.paperDone ? "[Làm trên giấy]" : ""),
-          sketch_base64: a.sketchData || "",
-          paper_base64: a.paperData || "",
+          sketch_base64: sketchIsBase64 ? a.sketchData : "",
+          paper_base64: paperIsBase64 ? a.paperData : "",
           sketch_url: a.sketchData || "",
           paper_url: a.paperData || "",
           score: score,
@@ -1427,28 +1752,53 @@
       const totalGot = payloadList.reduce((s, x) => s + x.score, 0);
       const totalMax = payloadList.reduce((s, x) => s + x.max_marks, 0);
 
-      // Save locally first for instant UI
+      // Gửi lên Google Drive trước để lấy link ảnh gọn (tránh phình localStorage trên iPad)
+      const res = await callGasApi("save_attempt", payloadList);
+      const savedUrls = (res && res.ok && res.saved_urls) ? res.saved_urls : {};
+
       payloadList.forEach(item => {
         const clone = Object.assign({}, item);
         delete clone.sketch_base64;
         delete clone.paper_base64;
+        if (savedUrls[item.q_id]) {
+          if (savedUrls[item.q_id].sketch_url) clone.sketch_url = savedUrls[item.q_id].sketch_url;
+          if (savedUrls[item.q_id].paper_url) clone.paper_url = savedUrls[item.q_id].paper_url;
+        }
         DB.attempts.push(clone);
       });
+
+      // Xóa nháp trên cả Local và Cloud vì đã nộp & chấm xong
+      if (examSession.draftKey) {
+        deleteDraftByKey(examSession.draftKey);
+      }
       saveLocalDB();
 
-      logAccess("Submit_Block", `W${examSession.week}D${examSession.day} Khối ${examSession.block}: ${totalGot}/${totalMax}đ`, examSession.timeSpentTotal);
-      callGasApi("save_attempt", payloadList);
+      logAccess("Submit_Block", `W${examSession.week}D${examSession.day} Khối ${examSession.block}: ${totalGot}/${totalMax}đ`, totalSec);
 
+      if (btn) { btn.disabled = false; btn.textContent = "Hoàn tất chấm & Lưu kết quả"; }
       alert(`✅ Đã lưu kết quả: ${totalGot}/${totalMax} điểm (${Math.round(totalGot / totalMax * 100)}%)!`);
       examSession = null;
       backToStudent();
     }
 
     function exitExamScreen() {
-      if (examSession && examSession.mode === "exam") {
-        saveDraft();
-        if (!confirm("Bài làm đang dở đã được lưu nháp trên máy. Quay về lịch học?")) return;
+      clearInterval(timerInterval);
+      clearTimeout(draftCloudTimer);
+      if (examSession && examSession.mode === "history") {
+        const goParent = examSession.returnTo === "parent";
+        examSession = null;
+        if (goParent) { openParentDashboard(); return; }
+        backToStudent();
+        return;
       }
+      if (examSession && (examSession.mode === "exam" || examSession.mode === "review")) {
+        saveDraft(true);
+        if (!confirm("Bài đang dở (cả câu trả lời và thời gian còn lại) đã được lưu nháp lên máy & Cloud. Quay về lịch học?")) {
+          startRealTimeTimer();
+          return;
+        }
+      }
+      examSession = null;
       backToStudent();
     }
 
@@ -1470,7 +1820,8 @@
       const existing = examSession.answers[qid].sketchData;
       if (existing) {
         const img = new Image();
-        img.onload = () => ctx.drawImage(img, 0, 0);
+        img.crossOrigin = "anonymous";
+        img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         img.src = existing;
       }
 
@@ -1685,6 +2036,8 @@
               <span class="font-bold text-rose-700">${a.score}/${a.max_marks}đ</span>
             </div>
             ${q ? `<div class="text-sm text-slate-800">${formatMarkdownText(q.question)}</div>` : `<div class="text-xs text-slate-500">Mã câu: ${a.q_id}</div>`}
+            ${a.user_answer ? `<div class="text-xs bg-slate-50 text-slate-700 p-2 rounded-lg border border-slate-200"><strong>Bài làm cũ:</strong> ${formatMarkdownText(a.user_answer)}</div>` : ''}
+            ${(a.sketch_url || a.paper_url) ? `<div class="flex flex-wrap gap-2">${a.sketch_url ? `<img src="${a.sketch_url}" class="h-20 rounded-lg border cursor-pointer" onclick="openLightboxImg(this.src)" title="Bài vẽ của con"/>` : ''}${a.paper_url ? `<img src="${a.paper_url}" class="h-20 rounded-lg border cursor-pointer" onclick="openLightboxImg(this.src)" title="Ảnh bài giấy của con"/>` : ''}</div>` : ''}
             ${a.error_note ? `<div class="text-xs bg-amber-50 text-amber-900 p-2 rounded-lg border border-amber-200">📝 Ghi chú lỗi: ${a.error_note}</div>` : ''}
             ${q ? `
               <details class="text-xs bg-emerald-50 rounded-lg p-2.5 border border-emerald-200">
@@ -1868,6 +2221,53 @@
       document.getElementById("parentMocksList").innerHTML = mocks.length
         ? mocks.map(m => `<div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 flex justify-between items-center"><div><div class="font-bold text-purple-900">${m.exam_name}</div><div class="text-slate-600">${m.notes || 'Không có ghi chú'}</div></div><div class="text-right"><div class="font-bold text-purple-900">${m.raw_score}/${m.max_score}</div><div class="text-[11px] text-purple-700">IB Grade ${m.ib_grade}</div></div></div>`).join("")
         : `<div class="text-slate-400 italic">Chưa ghi nhận kết quả đề thi thử Thứ Bảy.</div>`;
+
+      // In-progress Drafts & Submitted Sessions Viewer for Parent
+      const studentDrafts = (DB.drafts || []).filter(d => String(d.user_name || "").trim().toLowerCase() === student.trim().toLowerCase());
+      const pDraftBox = document.getElementById("parentDraftsBox");
+      if (studentDrafts.length) {
+        pDraftBox.classList.remove("hidden");
+        pDraftBox.innerHTML = `<div class="font-bold">⏳ Đang làm dở (${studentDrafts.length} khối):</div>` +
+          studentDrafts.map(d => {
+            const m = Math.round((d.elapsed_sec || 0) / 60);
+            const t = d.updated_at ? new Date(d.updated_at).toLocaleString("vi-VN") : "";
+            return `<div>• <strong>Tuần ${d.week} Ngày ${d.day} Khối ${d.block}</strong> — ${d.mode === "review" ? "Đang chấm dở" : "Đang làm bài"} (đã làm ${m} phút • cập nhật ${t})</div>`;
+          }).join("");
+      } else {
+        pDraftBox.classList.add("hidden");
+      }
+
+      // Group attempts by W_D_B (latest submission per question in each block)
+      const sessionMap = {};
+      atts.forEach(a => {
+        const key = `${a.week}-${a.day}-${a.block}`;
+        if (!sessionMap[key]) sessionMap[key] = { week: a.week, day: a.day, block: a.block, byQ: {}, latestTs: a.timestamp };
+        if (!sessionMap[key].byQ[a.q_id] || String(a.timestamp) >= String(sessionMap[key].byQ[a.q_id].timestamp)) {
+          sessionMap[key].byQ[a.q_id] = a;
+        }
+        if (String(a.timestamp) > String(sessionMap[key].latestTs)) sessionMap[key].latestTs = a.timestamp;
+      });
+      const sessions = Object.values(sessionMap).sort((a, b) => String(b.latestTs).localeCompare(String(a.latestTs)));
+      document.getElementById("parentSubmittedSessions").innerHTML = sessions.length
+        ? sessions.map(s => {
+          const list = Object.values(s.byQ);
+          const got = list.reduce((sum, x) => sum + Number(x.score || 0), 0);
+          const max = list.reduce((sum, x) => sum + Number(x.max_marks || 1), 0);
+          const pct = max ? Math.round((got / max) * 100) : 0;
+          const imgCnt = list.filter(x => x.sketch_url || x.paper_url).length;
+          const bDef = (SCHEDULE[s.week] && SCHEDULE[s.week].days[s.day] || []).find(b => b.block === Number(s.block)) || { subject: "", title: "" };
+          const safeStudent = student.replace(/'/g, "\'");
+          return `
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-slate-900">Tuần ${s.week} Ngày ${s.day} • Khối ${s.block} (${bDef.subject})</div>
+                  <div class="text-slate-500 mt-0.5">${list.length} câu • Điểm: <strong class="${pct >= 70 ? 'text-emerald-700' : 'text-rose-700'}">${got}/${max} (${pct}%)</strong>${imgCnt ? ` • 📎 ${imgCnt} ảnh` : ''}</div>
+                  <div class="text-[11px] text-slate-400">${new Date(s.latestTs).toLocaleString("vi-VN")}</div>
+                </div>
+                <button onclick="openSubmittedBlockHistory('${safeStudent}',${s.week},${s.day},${s.block},'parent')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold whitespace-nowrap">👁️ Xem bài làm</button>
+              </div>`;
+        }).join("")
+        : `<div class="text-slate-400 italic">Chưa có khối bài nào được nộp.</div>`;
 
       // Logs table
       document.getElementById("parentLogsBody").innerHTML = logs.slice(0, 50).map(l => `
